@@ -20,7 +20,7 @@ jobs:
   # step-level actions; the trailing comment records the human-readable tag.
   osv-scan:
     name: OSV scan
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@9a498708959aeaef5ef730655706c5a1df1edbc2" # v2.3.8
+    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428" # v2.8.1
     permissions:
       actions: read
       contents: read
@@ -29,7 +29,6 @@ jobs:
       # Keep args explicit so behavior is stable across OSV versions.
       scan-args: |-
         --recursive
-        --skip-git
         ./
       # This repo already has a separate CodeQL workflow; don't upload SARIF here.
       upload-sarif: false
@@ -43,7 +42,7 @@ jobs:
 
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -51,7 +50,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Node 24 is the active LTS as of October 2025; 24.15.0 shipped 2026-04-15.
           node-version: "24.15.0"
@@ -115,7 +114,7 @@ jobs:
 
       - name: Create/Update PR (only on findings; schedule/dispatch only)
         if: github.event_name != 'pull_request' && steps.gate.outputs.has_findings == 'true'
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: chore/security-findings
           delete-branch: false
