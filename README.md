@@ -9,8 +9,6 @@
 [![Tests](https://img.shields.io/badge/Tests-138_passing-6e9f18?logo=vitest&logoColor=white)](./tests)
 [![Zero Dependencies](https://img.shields.io/badge/Runtime_Deps-0-brightgreen)](./package.json)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](./LICENSE)
-<!-- security-check:begin -->
-<!-- security-check:end -->
 
 ## Project
 

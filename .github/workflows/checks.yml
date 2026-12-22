@@ -61,7 +61,7 @@ jobs:
         env:
           NODE_ENV: development
           NPM_CONFIG_PRODUCTION: "false"
-        run: npm ci --include=dev --prefer-offline --no-audit --no-fund --progress=false
+        run: npm ci --include=dev --ignore-scripts --prefer-offline --no-audit --no-fund --progress=false
 
       - name: Lint
         run: npm run lint

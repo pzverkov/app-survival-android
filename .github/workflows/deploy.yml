@@ -24,9 +24,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-  attestations: write
 
 concurrency:
   group: pages
@@ -81,17 +78,15 @@ jobs:
         env:
           NODE_ENV: development
           NPM_CONFIG_PRODUCTION: "false"
-        run: npm ci --include=dev --prefer-offline --no-audit --no-fund --progress=false
+        run: npm ci --include=dev --ignore-scripts --prefer-offline --no-audit --no-fund --progress=false
+
+      - name: Lint, typecheck and unit tests
+        run: npm run lint && npm run typecheck && npm run test:unit
 
       - name: Build
         env:
           VITE_COMMIT_SHA: ${{ github.sha }}
         run: npm run build
-
-      - name: Generate build provenance attestation
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: 'dist/**/*'
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -101,6 +96,11 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    # Publish rights live only here: this job runs no repository or dependency code.
+    permissions:
+      pages: write
+      id-token: write
+      attestations: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -109,6 +109,19 @@ jobs:
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
+
+      - name: Download site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+
+      - name: Unpack site
+        run: mkdir dist && tar -xf artifact.tar -C dist
+
+      - name: Generate build provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'dist/**/*'
 
       - name: Deploy
         id: deployment
