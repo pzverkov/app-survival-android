@@ -1,0 +1,85 @@
+# Merges Dependabot npm updates that fix a high or critical advisory once every check passes.
+# GITHUB_TOKEN cannot merge changes to workflow files, so action updates stay manual.
+# Needs "Allow GitHub Actions to create and approve pull requests" for the approval.
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-automerge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  automerge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write # start the deploy workflow
+      checks: read
+      contents: write
+      pull-requests: write
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      # Eligible: every commit is a signed Dependabot commit, the PR removes a
+      # high or critical advisory and adds none.
+      - name: Check eligibility
+        id: gate
+        if: steps.meta.outputs.package-ecosystem == 'npm_and_yarn'
+        run: |
+          other=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/commits" \
+            --jq '.[] | select((.author.login == "dependabot[bot]" and .commit.verification.verified) | not) | .sha')
+          [ -z "$other" ] || exit 0
+          gh api "repos/$GH_REPO/dependency-graph/compare/$BASE...$HEAD" > diff.json
+          jq -e 'def severe($t): any(.[] | select(.change_type == $t) | .vulnerabilities[]; .severity == "high" or .severity == "critical");
+            severe("removed") and (severe("added") | not)' diff.json > /dev/null || exit 0
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for green checks
+        if: steps.gate.outputs.eligible == 'true'
+        env:
+          REQUIRED: '["test","dependency-review","OSV scan / osv-scan","security-scan","Analyze (actions)","Analyze (javascript-typescript)"]'
+        run: |
+          for _ in $(seq 100); do
+            state=$(gh pr view "$PR" --json statusCheckRollup | jq -r --argjson required "$REQUIRED" '
+              [ .statusCheckRollup[]
+                | { name: (.name // .context), result: (if (.conclusion // "") != "" then .conclusion else (.state // "PENDING") end) }
+                | select(.name != "automerge") ] as $checks
+              | if any($checks[]; .result | IN("FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR")) then "red"
+                elif ($required - [ $checks[] | select(.result == "SUCCESS") | .name ]) == []
+                  and all($checks[]; .result | IN("SUCCESS", "SKIPPED", "NEUTRAL")) then "green"
+                else "wait" end')
+            [ "$state" = green ] && exit 0
+            [ "$state" = red ] && break
+            sleep 15
+          done
+          echo "::error::checks did not pass"
+          exit 1
+
+      - name: Approve, merge and deploy
+        if: steps.gate.outputs.eligible == 'true'
+        run: |
+          gh pr review "$PR" --approve
+          gh pr merge "$PR" --rebase --match-head-commit "$HEAD"
+          # Merges made with GITHUB_TOKEN do not trigger push workflows.
+          gh workflow run deploy.yml --ref main
