@@ -12,3 +12,13 @@ test('buying while paused is not flagged and the preset is locked mid-run', asyn
   await page.locator('#btnReset').click();
   await expect(page.locator('#presetSelect')).toBeEnabled();
 });
+
+test('a finished run cannot be restarted without a reset', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => { (window as any).__SIM__.budget = -1000; });
+  await page.locator('#btnStart').click();
+  await page.locator('#endRunDismiss').click();
+  await expect(page.locator('#btnStart')).toBeDisabled();
+  await page.locator('#btnReset').click();
+  await expect(page.locator('#btnStart')).toBeEnabled();
+});

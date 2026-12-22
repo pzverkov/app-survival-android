@@ -1250,7 +1250,8 @@ function syncRunButtons() {
   refs.btnPause.classList.toggle('is-active', !sim.running);
 
   // Optional UX: make the inactive action slightly less prominent
-  refs.btnStart.disabled = sim.running;
+  // A finished run stays finished until Reset.
+  refs.btnStart.disabled = sim.running || !!sim.lastRun;
   refs.btnPause.disabled = !sim.running;
 }
 
