@@ -10,7 +10,8 @@ export function loadScoreboard(): ScoreEntry[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed as ScoreEntry[];
+    // Storage is shared with every page on the origin, so entries are untrusted.
+    return (parsed as ScoreEntry[]).filter(e => [e?.finalScore, e?.durationSec, e?.architectureDebt, e?.rating, e?.endedAtTs].every(Number.isFinite));
   } catch {
     return [];
   }

@@ -459,7 +459,7 @@ Promise.all([integrityModPromise, scoreboardModPromise, integrityKeyPromise]).th
 });
 
 // Paused-state snapshot for runtime tamper detection.
-let pausedSnapshot: { budget: number; score: number; rating: number } | null = null;
+let pausedSnapshot: { budget: number; score: number; rating: number; actions: number } | null = null;
 
 // Achievements are stored per preset. The stub queues events until the
 // real AchievementsTracker chunk loads after first paint, then flushes
@@ -575,6 +575,7 @@ ach.setPreset(EVAL_PRESET.SENIOR);
 renderAchievementSummary(EVAL_PRESET.SENIOR);
 refs.presetSelect.addEventListener('change', () => {
   const p = refs.presetSelect.value as EvalPreset;
+  abandonAttempt();
   sim.setPreset(p);
   ach.setPreset(p);
   renderAchievementSummary(p);
@@ -646,10 +647,12 @@ requestAnimationFrame(() => scrollToTab(initialTab, 'auto'));
 
 // Theme (System / Light / Dark)
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-const loadTheme = (): ThemeMode => ((localStorage.getItem(THEME_KEY) as ThemeMode) || 'system');
+const loadTheme = (): ThemeMode => {
+  try { return (localStorage.getItem(THEME_KEY) as ThemeMode) || 'system'; } catch { return 'system'; }
+};
 
 const setTheme = (mode: ThemeMode) => {
-  localStorage.setItem(THEME_KEY, mode);
+  try { localStorage.setItem(THEME_KEY, mode); } catch { /* ignore */ }
   refs.themeSelect.value = mode;
   applyTheme(mode);
 };
@@ -1240,6 +1243,9 @@ function updateTicketTitleToggles() {
 }
 
 function syncRunButtons() {
+  // The preset sets the score multiplier, so it is fixed once a run starts.
+  refs.presetSelect.disabled = sim.timeSec > 0 && !sim.lastRun;
+
   refs.btnStart.classList.toggle('is-active', sim.running);
   refs.btnPause.classList.toggle('is-active', !sim.running);
 
@@ -1389,6 +1395,7 @@ refs.btnReset.onclick = () => {
   sealAchievementStorage(refs.presetSelect.value as EvalPreset);
   sim.setRunning(false);
   achLastTickSec = -1;
+  abandonAttempt();
   const seedStr = (refs.seedInput.value ?? '').trim();
   const seed = seedStr ? Number(seedStr) : undefined;
   sim.reset(
@@ -1407,6 +1414,7 @@ refs.btnDailySeed.onclick = () => {
   const day = d.getUTCDate();
   const daily = (y * 10000 + m * 100 + day) >>> 0;
   refs.seedInput.value = String(daily);
+  abandonAttempt();
   sim.setRunning(false);
   sim.reset(getCanvasBounds(), { seed: daily });
   fitToView();
@@ -1415,6 +1423,12 @@ refs.btnDailySeed.onclick = () => {
 
 // --- Challenges -------------------------------------------------------------
 let activeChallenge: ChallengeDef | null = null;
+// A reset or preset change drops the pending challenge or scenario, so its bonus
+// cannot carry over to a run without its constraints.
+function abandonAttempt() {
+  activeChallenge = null;
+  activeScenario = null;
+}
 let challengesMod: typeof import('./challenges') | null = null;
 
 function renderChallenges() {
@@ -1440,6 +1454,7 @@ function renderChallenges() {
 }
 
 function startChallenge(challenge: ChallengeDef) {
+  abandonAttempt();
   activeChallenge = challenge;
   sim.setRunning(false);
   refs.presetSelect.value = challenge.preset;
@@ -1512,6 +1527,7 @@ function renderScenarios() {
 }
 
 function startScenario(scenario: ScenarioDef) {
+  abandonAttempt();
   activeScenario = scenario;
   sim.setRunning(false);
   refs.presetSelect.value = scenario.preset;
@@ -1535,8 +1551,10 @@ afterFirstPaint().then(() => loadScenariosModule()).then((mod) => {
 
 // --- Welcome modal (first visit only) -------------------------------------
 const WELCOME_KEY = 'asr:welcomed:v1';
-if (!IS_E2E && !localStorage.getItem(WELCOME_KEY)) {
-  openModal(refs.welcomeModal);
+if (!IS_E2E) {
+  try {
+    if (!localStorage.getItem(WELCOME_KEY)) openModal(refs.welcomeModal);
+  } catch { /* storage blocked */ }
 }
 function closeWelcome() {
   closeModal(refs.welcomeModal);
@@ -1632,6 +1650,7 @@ refs.endRunDismiss.onclick = closeEndRun;
 
 refs.endRunPlayAgain.onclick = () => {
   closeEndRun();
+  abandonAttempt();
   sim.setRunning(false);
   sim.reset(getCanvasBounds());
   sparkRating.reset(); sparkFail.reset(); sparkJank.reset(); sparkHeap.reset();
@@ -1642,9 +1661,10 @@ refs.endRunPlayAgain.onclick = () => {
 refs.endRunReplay.onclick = () => {
   closeEndRun();
   const seed = sim.lastRun?.seed;
+  abandonAttempt();
   sim.setRunning(false);
-  sim.reset(getCanvasBounds(), seed ? { seed } : undefined);
-  if (seed) refs.seedInput.value = String(seed);
+  sim.reset(getCanvasBounds(), seed === undefined ? undefined : { seed });
+  if (seed !== undefined) refs.seedInput.value = String(seed);
   sparkRating.reset(); sparkFail.reset(); sparkJank.reset(); sparkHeap.reset();
   fitToView();
   syncUI();
@@ -2661,14 +2681,16 @@ function syncUI() {
 
   // --- Integrity: paused-state tamper check --------------------------------
   if (!sim.running && sim.timeSec > 0) {
-    if (pausedSnapshot) {
+    // Purchases and fixes while paused are legitimate and each one is logged.
+    const actions = sim.getActionLog().length;
+    if (pausedSnapshot && pausedSnapshot.actions === actions) {
       if (sim.budget !== pausedSnapshot.budget ||
           sim.score !== pausedSnapshot.score ||
           sim.rating !== pausedSnapshot.rating) {
         integrityMarkTampered('runtime');
       }
     }
-    pausedSnapshot = { budget: sim.budget, score: sim.score, rating: sim.rating };
+    pausedSnapshot = { budget: sim.budget, score: sim.score, rating: sim.rating, actions };
   } else {
     pausedSnapshot = null;
   }

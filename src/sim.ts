@@ -118,6 +118,17 @@ export type SimEvent =
   | { type: 'TICKET_FIXED'; atSec: number; kind: TicketKind; effort: number }
   | { type: 'EVENT'; atSec: number; category: 'INCIDENT' | 'OTHER'; msg: string };
 
+// UI(0) -> VM(1) -> DOMAIN(2) -> REPO(3) -> data and system (4)
+function layerOf(t: ComponentType): number {
+  switch (t) {
+    case 'UI': return 0;
+    case 'VM': return 1;
+    case 'DOMAIN': return 2;
+    case 'REPO': return 3;
+    default: return 4;
+  }
+}
+
 export class GameSim {
   private nextId = 1;
 
@@ -341,6 +352,14 @@ export class GameSim {
     this.rng = new Rng(s);
     this.score = 0;
     this.architectureDebt = 0;
+    this.lastRun = null;
+    this.lastGrade = null;
+    this.archFindings = [];
+    this.nextId = 1;
+    this.jankPct = 0;
+    this.heapMb = 64;
+    this.gcPauseMs = 0;
+    this.oomCount = 0;
 
     this.budget = 3000;
     this.rating = 5.0;
@@ -853,32 +872,8 @@ export class GameSim {
     const sidecars = new Set<ComponentType>(['OBS', 'FLAGS', 'A11Y', 'DEEPLINK']);
     if (sidecars.has(toType)) return { ok: true, debtAdd: 0, reason: 'sidecar ok', blocksInPrincipal: false };
 
-    const layer = (t: ComponentType): number => {
-      switch (t) {
-        case 'UI': return 0;
-        case 'VM': return 1;
-        case 'DOMAIN': return 2;
-        case 'REPO': return 3;
-        // "Data/system" layer
-        case 'CACHE':
-        case 'DB':
-        case 'NET':
-        case 'WORK':
-        case 'AUTH':
-        case 'PINNING':
-        case 'KEYSTORE':
-        case 'SANITIZER':
-        case 'ABUSE':
-        case 'BILLING':
-        case 'PUSH':
-          return 4;
-        default:
-          return 4;
-      }
-    };
-
-    const a = layer(fromType);
-    const b = layer(toType);
+    const a = layerOf(fromType);
+    const b = layerOf(toType);
 
     // Higher layers should depend on lower layers: UI(0)->VM(1)->DOMAIN(2)->REPO(3)->DATA(4)
     const upward = a > b;
@@ -912,16 +907,6 @@ export class GameSim {
 
   private chooseWorstViolation(): { fromId: number; toId: number; fromType: ComponentType; toType: ComponentType } | null {
     // Heuristic: remove an "upward" dependency first, then large layer skips.
-    const layer = (t: ComponentType): number => {
-      switch (t) {
-        case 'UI': return 0;
-        case 'VM': return 1;
-        case 'DOMAIN': return 2;
-        case 'REPO': return 3;
-        default: return 4;
-      }
-    };
-
     let best: { fromId: number; toId: number; score: number; fromType: ComponentType; toType: ComponentType } | null = null;
 
     for (const l of this.links) {
@@ -929,14 +914,14 @@ export class GameSim {
       const b = this.components.find(c => c.id === l.to);
       if (!a || !b) continue;
 
-      const la = layer(a.type);
-      const lb = layer(b.type);
+      const la = layerOf(a.type);
+      const lb = layerOf(b.type);
       const upward = la > lb;
-      const skip = (lb - la) > 1;
+      const skip = Math.abs(lb - la) > 1;
 
       if (!upward && !skip) continue;
 
-      const s = (upward ? 100 : 0) + (skip ? (lb - la) * 10 : 0);
+      const s = (upward ? 100 : 0) + (skip ? Math.abs(lb - la) * 10 : 0);
       if (!best || s > best.score) best = { fromId: l.from, toId: l.to, score: s, fromType: a.type, toType: b.type };
     }
 
@@ -945,24 +930,14 @@ export class GameSim {
 
 
   getArchViolations(): ArchViolation[] {
-    const layer = (t: ComponentType): number => {
-      switch (t) {
-        case 'UI': return 0;
-        case 'VM': return 1;
-        case 'DOMAIN': return 2;
-        case 'REPO': return 3;
-        default: return 4;
-      }
-    };
-
     const out: ArchViolation[] = [];
     for (const l of this.links) {
       const a = this.components.find(c => c.id === l.from);
       const b = this.components.find(c => c.id === l.to);
       if (!a || !b) continue;
 
-      const la = layer(a.type);
-      const lb = layer(b.type);
+      const la = layerOf(a.type);
+      const lb = layerOf(b.type);
       const upward = la > lb;
       const skip = Math.abs(lb - la) > 1;
       if (!upward && !skip) continue;

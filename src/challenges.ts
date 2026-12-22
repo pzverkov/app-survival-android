@@ -151,7 +151,7 @@ export function loadChallengeResults(): ChallengeResult[] {
     const raw = localStorage.getItem(CHALLENGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
   } catch {
     return [];
   }
