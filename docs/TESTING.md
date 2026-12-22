@@ -54,7 +54,7 @@ When Playwright runs the app, it sets `VITE_E2E=1`. The app then:
 - **Checks** (on PR + push to main): Unit tests, Playwright E2E, DOM validation
 - **Deploy** (on push to main): Build + deploy to GitHub Pages
 - **CodeQL** (on PR + push + weekly): Security scanning for JavaScript/TypeScript and Actions
-- **Security nightly** (daily): OSV scanner + npm audit, creates PR on findings
+- **Security nightly** (daily): OSV scanner + npm audit, the run fails on findings
 - **Dependency review** (on PR): Fails on high-severity dependency vulnerabilities
 
 ## CI network note
