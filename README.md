@@ -3,10 +3,10 @@
 [![CI](https://github.com/pzverkov/app-survival-android/actions/workflows/checks.yml/badge.svg)](https://github.com/pzverkov/app-survival-android/actions/workflows/checks.yml)
 [![Deploy](https://github.com/pzverkov/app-survival-android/actions/workflows/deploy.yml/badge.svg)](https://github.com/pzverkov/app-survival-android/actions/workflows/deploy.yml)
 [![CodeQL](https://github.com/pzverkov/app-survival-android/actions/workflows/codeql.yml/badge.svg)](https://github.com/pzverkov/app-survival-android/actions/workflows/codeql.yml)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-8.0-646cff?logo=vite&logoColor=white)](https://vite.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646cff?logo=vite&logoColor=white)](https://vite.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-24_LTS-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Tests](https://img.shields.io/badge/Tests-138_passing-6e9f18?logo=vitest&logoColor=white)](./tests)
+[![Tests](https://img.shields.io/badge/Tests-149_passing-6e9f18?logo=vitest&logoColor=white)](./tests)
 [![Zero Dependencies](https://img.shields.io/badge/Runtime_Deps-0-brightgreen)](./package.json)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](./LICENSE)
 
