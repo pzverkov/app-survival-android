@@ -33,7 +33,8 @@ CI runs a layered scan stack. Findings surface as GitHub alerts or failing check
 - Dependabot (.github/dependabot.yml): weekly grouped npm bumps (dev-toolchain, npm-security) and monthly grouped GitHub Actions bumps. Actions stay SHA-pinned; Dependabot rewrites the SHA and version comment.
 - CodeQL (codeql.yml): static analysis of JavaScript/TypeScript and Actions on every push and PR, plus a weekly run.
 - Dependency Review (dependency-review.yml): fails any PR that introduces a dependency with a known high or critical vulnerability.
-- Nightly scan (security-nightly.yml): OSV scanner plus npm audit (all deps, high and above) at 02:17 UTC and on PRs; the run fails on findings.
+- Nightly scan (security-nightly.yml): OSV scanner plus npm audit (all deps, high and above) at 02:17 UTC; the run fails on findings.
+- Pull requests: the OSV scan fails on advisories the change adds.
 - Hardened runners: workflows pin actions by SHA and run step-security/harden-runner in audit mode, except inside the reusable OSV job.
 
 Thanks
