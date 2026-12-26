@@ -118,7 +118,7 @@ export async function verifyStorageKey(lsKey: string, key: CryptoKey): Promise<b
 // Score sanity check
 // ---------------------------------------------------------------------------
 
-// Above the sum of every achievement reward plus refactor bonuses.
+// Every achievement reward adds up to 15,740. The rest is headroom for refactor bonuses, which have no fixed total.
 const MAX_BONUS_SCORE = 20_000;
 
 /** Max per-tick score is 12. Allow 25% tolerance for floating-point drift. */
