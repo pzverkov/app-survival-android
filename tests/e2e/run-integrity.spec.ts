@@ -54,3 +54,25 @@ test('a short run with large rewards is not flagged', async ({ page }) => {
   await page.waitForTimeout(500);
   await expect(page.locator('#integrityBadge')).toHaveJSProperty('hidden', true);
 });
+
+test('a run that ends before the score check loads is still checked', async ({ page }) => {
+  await page.route(/assets\/integrity-.*\.js$/, async (route) => {
+    await new Promise((done) => setTimeout(done, 3000));
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    const sim = (window as any).__SIM__;
+    sim.applyReward(0, 100_000);
+    sim.budget = -1000;
+  });
+  await page.locator('#btnStart').click();
+  await expect(page.locator('#integrityBadge')).toHaveJSProperty('hidden', false, { timeout: 10_000 });
+});
+
+test('reset says when it drops a challenge', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#btnStartDaily').click();
+  await page.locator('#btnReset').click();
+  await expect(page.locator('#toast-host')).toContainText('ended without a result');
+});

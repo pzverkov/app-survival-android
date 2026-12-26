@@ -343,9 +343,11 @@ function integrityMarkTampered(reason: string): void {
 function integrityClearTamperIf(reasons: string[]): void {
   if (integrityMod) integrityMod.clearTamperIf(reasons);
 }
-function integrityIsScoreSane(score: number, durationSec: number, multiplier: number, bonusScore: number): boolean {
-  if (integrityMod) return integrityMod.isScoreSane(score, durationSec, multiplier, bonusScore);
-  return true;
+// Waits for the lazy module, so a run that ends early is still checked.
+function integrityCheckScore(run: { finalScore: number; durationSec: number; multiplier: number; bonusScore: number }): void {
+  void integrityModPromise.then((m) => {
+    if (!m.isScoreSane(run.finalScore, run.durationSec, run.multiplier, run.bonusScore)) m.markTampered('score');
+  });
 }
 
 // Convenience helpers that lazy-chain the integrity + scoreboard modules
@@ -1427,6 +1429,7 @@ let activeChallenge: ChallengeDef | null = null;
 // A reset or preset change drops the pending challenge or scenario, so its bonus
 // cannot carry over to a run without its constraints.
 function abandonAttempt() {
+  if (activeChallenge || activeScenario) toast(t('toast.attemptDropped'));
   activeChallenge = null;
   activeScenario = null;
 }
@@ -2586,9 +2589,7 @@ function syncUI() {
       const lastRun = s.lastRun;
       lastSavedRunId = lastRun.runId;
       showEndRunModal();
-      if (!integrityIsScoreSane(lastRun.finalScore, lastRun.durationSec, lastRun.multiplier, lastRun.bonusScore)) {
-        integrityMarkTampered('score');
-      }
+      integrityCheckScore(lastRun);
       scoreboardModPromise.then((sb) => {
         sb.addScoreEntry({
           runId: lastRun.runId,
