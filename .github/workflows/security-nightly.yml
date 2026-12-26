@@ -15,8 +15,26 @@ jobs:
   # We run it as a separate job and gate downstream logic based on the job result.
   # Reusable workflows can be pinned by SHA via the `@<sha>` syntax just like
   # step-level actions; the trailing comment records the human-readable tag.
+  # Pull requests fail only on advisories they add, so an unpatched one cannot block every merge.
+  # Both jobs share a name to keep the "OSV scan / osv-scan" check stable.
+  osv-scan-pr:
+    name: OSV scan
+    if: github.event_name == 'pull_request'
+    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b063649de1d90608953d3544d68935524358a428" # v2.8.1
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      upload-sarif: false
+      fail-on-vuln: true
+
   osv-scan:
     name: OSV scan
+    if: github.event_name != 'pull_request'
     uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428" # v2.8.1
     permissions:
       actions: read
@@ -33,7 +51,7 @@ jobs:
       fail-on-vuln: true
 
   security-scan:
-    needs: [osv-scan]
+    needs: [osv-scan, osv-scan-pr]
     if: always()
     runs-on: ubuntu-latest
 
@@ -56,8 +74,9 @@ jobs:
 
       # Reads the lockfile only, so no dependency code runs. Findings and audit errors both fail.
       - name: npm audit (high+)
+        if: github.event_name != 'pull_request' # dependency review covers what a pull request adds
         run: npm audit --audit-level=high
 
       - name: Fail on OSV findings
-        if: always() && needs.osv-scan.result != 'success'
+        if: always() && needs.osv-scan.result != 'success' && needs.osv-scan-pr.result != 'success'
         run: exit 1

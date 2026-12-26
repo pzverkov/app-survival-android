@@ -42,10 +42,10 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
       # Eligible: every commit is a Dependabot commit signed by GitHub, only the npm
-      # manifests change, the PR removes a high or critical advisory and adds none.
+      # manifests change, the PR removes a high or critical advisory and adds none. Majors stay manual.
       - name: Check eligibility
         id: gate
-        if: steps.meta.outputs.package-ecosystem == 'npm_and_yarn'
+        if: steps.meta.outputs.package-ecosystem == 'npm_and_yarn' && steps.meta.outputs.update-type != 'version-update:semver-major'
         run: |
           other=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/commits" \
             --jq '.[] | select((.author.login == "dependabot[bot]" and .committer.login == "web-flow" and .commit.verification.verified) | not) | .sha')
