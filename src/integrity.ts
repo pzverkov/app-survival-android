@@ -118,9 +118,12 @@ export async function verifyStorageKey(lsKey: string, key: CryptoKey): Promise<b
 // Score sanity check
 // ---------------------------------------------------------------------------
 
+// Above the sum of every achievement reward plus refactor bonuses.
+const MAX_BONUS_SCORE = 20_000;
+
 /** Max per-tick score is 12. Allow 25% tolerance for floating-point drift. */
-export function isScoreSane(finalScore: number, durationSec: number, multiplier: number): boolean {
-  const maxPossible = 12 * durationSec * multiplier * 1.25;
+export function isScoreSane(finalScore: number, durationSec: number, multiplier: number, bonusScore = 0): boolean {
+  const maxPossible = (12 * durationSec * 1.25 + Math.min(bonusScore, MAX_BONUS_SCORE)) * multiplier;
   return finalScore <= maxPossible;
 }
 

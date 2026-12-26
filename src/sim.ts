@@ -137,6 +137,8 @@ export class GameSim {
   seed = 0;
   private rng = new Rng(0xC0FFEE);
   score = 0;
+  bonusScore = 0; // score from rewards and refactors, not from elapsed ticks
+  upgradesUsed = 0;
   architectureDebt = 0; // 0..100
   lastRun: RunResult | null = null;
   lastGrade: PostmortemGrade | null = null;
@@ -334,6 +336,7 @@ export class GameSim {
     this.recordAction('applyReward', [budgetDelta, scoreDelta]);
     this.budget += budgetDelta;
     this.score += scoreDelta;
+    this.bonusScore += scoreDelta;
   }
 
   private queues = new Map<number, Request[]>();
@@ -372,6 +375,8 @@ export class GameSim {
     this.engRegenTier = 0;
     this.engHires = 0;
     this.engRefillsUsed = 0;
+    this.bonusScore = 0;
+    this.upgradesUsed = 0;
     this.engAdrenalineUntil = 0;
     this.engRegenBoostUntil = 0;
     this.engBoosterBuys = 0;
@@ -799,6 +804,7 @@ export class GameSim {
     if (this.budget < cost) return { ok: false, reason: 'Not enough budget' };
     this.budget -= cost;
     n.tier = (n.tier + 1) as 2 | 3;
+    this.upgradesUsed += 1;
     this.log(`${n.type} upgraded to Tier ${n.tier}.`);
     return { ok: true };
   }
@@ -1084,6 +1090,7 @@ export class GameSim {
     this.budget -= opt.cost;
     this.architectureDebt = clamp(this.architectureDebt + opt.debtDelta, 0, 100);
     this.score += opt.scoreBonus;
+    this.bonusScore += opt.scoreBonus;
 
     // Refactors improve quality process a bit (slows coverage decay etc.)
     this.qualityProcess = clamp(this.qualityProcess + 0.10, 0, 1);
@@ -2832,6 +2839,7 @@ private tickCoverageGate() {
       endedAtTs: Date.now(),
       durationSec: Math.floor(this.timeSec),
       rawScore: Math.round(raw),
+      bonusScore: this.bonusScore,
       finalScore,
       multiplier: totalMult,
       bonuses,
