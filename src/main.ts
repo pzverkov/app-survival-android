@@ -343,8 +343,8 @@ function integrityMarkTampered(reason: string): void {
 function integrityClearTamperIf(reasons: string[]): void {
   if (integrityMod) integrityMod.clearTamperIf(reasons);
 }
-function integrityIsScoreSane(score: number, durationSec: number, multiplier: number): boolean {
-  if (integrityMod) return integrityMod.isScoreSane(score, durationSec, multiplier);
+function integrityIsScoreSane(score: number, durationSec: number, multiplier: number, bonusScore: number): boolean {
+  if (integrityMod) return integrityMod.isScoreSane(score, durationSec, multiplier, bonusScore);
   return true;
 }
 
@@ -2586,7 +2586,7 @@ function syncUI() {
       const lastRun = s.lastRun;
       lastSavedRunId = lastRun.runId;
       showEndRunModal();
-      if (!integrityIsScoreSane(lastRun.finalScore, lastRun.durationSec, lastRun.multiplier)) {
+      if (!integrityIsScoreSane(lastRun.finalScore, lastRun.durationSec, lastRun.multiplier, lastRun.bonusScore)) {
         integrityMarkTampered('score');
       }
       scoreboardModPromise.then((sb) => {
@@ -2609,10 +2609,9 @@ function syncUI() {
 
       // Evaluate active challenge
       if (activeChallenge && lastRun.seed === activeChallenge.seed) {
-        const maxTier = sim.components.reduce((mx, c) => Math.max(mx, c.tier), 0);
         const challenge = activeChallenge;
         loadChallengesModule().then((mod) => {
-          const result = mod.evaluateChallenge(challenge, lastRun, sim.engRefillsUsed, maxTier > 1 ? 1 : 0);
+          const result = mod.evaluateChallenge(challenge, lastRun, sim.engRefillsUsed, sim.upgradesUsed);
           mod.saveChallengeResult(result);
           renderChallenges();
         });

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { GameSim } from '../../src/sim';
 import { loadScoreboard } from '../../src/scoreboard';
+import { isScoreSane } from '../../src/integrity';
 
 const BOUNDS = { width: 800, height: 600 };
 
@@ -30,6 +31,31 @@ describe('reset', () => {
       play(sim, 5);
       expect(sim.lastRun?.seed).toBe(seed);
     }
+  });
+});
+
+describe('score integrity', () => {
+  it('remembers an upgrade after the component is deleted', () => {
+    const sim = new GameSim();
+    sim.reset(BOUNDS, { seed: 1 });
+    sim.selectedId = sim.components[0]!.id;
+    expect(sim.upgradeSelected().ok).toBe(true);
+    sim.deleteSelected();
+    expect(sim.upgradesUsed).toBe(1);
+  });
+
+  it('accepts a short run that earned rewards', () => {
+    const sim = new GameSim();
+    sim.reset(BOUNDS, { seed: 1 });
+    sim.applyReward(0, 1660);
+    sim.budget = -1000;
+    play(sim, 5);
+    const run = sim.lastRun!;
+    expect(isScoreSane(run.finalScore, run.durationSec, run.multiplier, run.bonusScore)).toBe(true);
+  });
+
+  it('caps what rewards can explain', () => {
+    expect(isScoreSane(1e9, 5, 1, 1e9)).toBe(false);
   });
 });
 

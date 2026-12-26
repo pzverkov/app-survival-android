@@ -11,6 +11,7 @@ function run(reason: RunResult['endReason'] = 'SHIFT_COMPLETE', overrides: Parti
     endedAtTs: 0,
     durationSec: 500,
     rawScore: 1000,
+    bonusScore: 0,
     finalScore: 1200,
     multiplier: 1.2,
     bonuses: [],

@@ -228,6 +228,7 @@ export type RunResult = {
   durationSec: number;
 
   rawScore: number;
+  bonusScore: number;
   finalScore: number;
   multiplier: number;
   bonuses: ScoreBonus[];
