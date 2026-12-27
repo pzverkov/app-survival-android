@@ -145,6 +145,8 @@ const TRAFFIC_RAMP_SEC = 360;
 const TRAFFIC_MAX_GROWTH = 2.5;
 const MAIN_THREAD_SHARE = 1 / 12; // share of a second's work that lands on one frame
 const MAX_RATING_DROP_PER_SEC = 0.04; // leaves time to respond to a spike
+const INCIDENT_GAP_SEC = 30;
+const INCIDENT_CHANCE = 0.44;
 
 export class GameSim {
   private nextId = 1;
@@ -301,7 +303,7 @@ export class GameSim {
   // Approx user traffic intensity (0..100). Used by heap/GC heuristics.
   traffic = 0;
 
-  private lastEventAt = 0;
+  private lastIncidentAt = 0;
   private incidentCount = 0;
   private recentIncidentTimes: number[] = [];
 
@@ -487,7 +489,7 @@ export class GameSim {
 
     this.traffic = 0;
 
-    this.lastEventAt = 0;
+    this.lastIncidentAt = 0;
     this.incidentCount = 0;
     this.recentIncidentTimes = [];
     this.recentFixTimes = [];
@@ -1989,7 +1991,6 @@ private tickCoverageGate() {
     const tag = this.timeSec > 0 ? `t+${this.timeSec}s` : 't+0s';
     this.eventLines.unshift(`${tag}  ${msg}`);
     if (this.eventLines.length > 18) this.eventLines.length = 18;
-    this.lastEventAt = this.timeSec;
     if (category === 'INCIDENT') this.incidentCount++;
     // On-call adrenaline: a brief capacity regen burst when incidents hit.
     // addEvent is the single writer so incident-category cascades also ramp regen.
@@ -2683,7 +2684,7 @@ private tickCoverageGate() {
     // rand() is not consumed so same seed + same scenario = identical sequence.
     const scripted = this.scriptedIncidents.get(this.timeSec);
     if (scripted) {
-      this.lastEventAt = this.timeSec;
+      this.lastIncidentAt = this.timeSec;
       this.recentIncidentTimes = this.recentIncidentTimes.filter(t => this.timeSec - t < 60);
       this.recentIncidentTimes.push(this.timeSec);
       const tiers: IncidentTiers = {
@@ -2704,13 +2705,24 @@ private tickCoverageGate() {
       return;
     }
 
-    if (this.timeSec - this.lastEventAt < 26) return;
 
-    // security posture influences how often weird things happen
-    const incidentChance = clamp(0.44 + (1 - this.securityPosture / 100) * 0.10, 0.35, 0.60);
-    if (this.rand() > incidentChance * DIFFICULTY[this.preset].incidents) return;
+    // Incidents draw from their own per-second stream: traffic draws depend on the
+    // player's build, and everyone on a seed should face the same schedule.
+    const traffic = this.rng;
+    this.rng = new Rng((this.seed ^ Math.imul(this.timeSec, 0x9E3779B1)) >>> 0);
+    try {
+      this.rollIncident();
+    } finally {
+      this.rng = traffic;
+    }
+  }
 
-    this.lastEventAt = this.timeSec;
+  private rollIncident() {
+    // Only incidents reset the quiet period, so other events cannot move the schedule.
+    if (this.timeSec - this.lastIncidentAt < INCIDENT_GAP_SEC) return;
+    if (this.rand() > INCIDENT_CHANCE * DIFFICULTY[this.preset].incidents) return;
+
+    this.lastIncidentAt = this.timeSec;
 
     // Compound damage: incidents within 60s of each other hit harder.
     this.recentIncidentTimes = this.recentIncidentTimes.filter(t => this.timeSec - t < 60);
@@ -2737,8 +2749,7 @@ private tickCoverageGate() {
       deeplinkTier: this.tierOf('DEEPLINK'),
     };
 
-    // Weighted roll across incident types. Order and call-count of this.rand()
-    // must stay identical to preserve seeded determinism.
+    // Weighted roll across incident types.
     const roll = this.rand();
     const table: Array<[IncidentKind, number]> = [
       ['TRAFFIC_SPIKE',    0.13],

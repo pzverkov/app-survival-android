@@ -26,7 +26,7 @@ describe('sim bug sweep', () => {
 
   it('incident dispatch does not double-set adrenaline', () => {
     const sim = makeSim();
-    sim.lastEventAt = -1000; // bypass the 26s cooldown gate
+    sim.lastIncidentAt = -1000; // bypass the quiet period between incidents gate
     // Force TRAFFIC_SPIKE (cumulative weight <= 0.15).
     const queue = [0.0, 0.05];
     sim.rand = () => (queue.length ? queue.shift()! : 0.5);
@@ -47,12 +47,12 @@ describe('sim bug sweep', () => {
   it('shield softens incident damage rather than applying a cosmetic bump', () => {
     const withShield: any = new GameSim();
     withShield.reset({ width: 800, height: 600 }, { seed: 777 });
-    withShield.lastEventAt = -1000;
+    withShield.lastIncidentAt = -1000;
     withShield.incidentShieldCharges = 1;
 
     const without: any = new GameSim();
     without.reset({ width: 800, height: 600 }, { seed: 777 });
-    without.lastEventAt = -1000;
+    without.lastIncidentAt = -1000;
 
     // Force MITM (unprotected), which causes sizable privacy/security trust drops.
     // 0.59 lies inside the MITM slice of the v0.3.0 weight table.

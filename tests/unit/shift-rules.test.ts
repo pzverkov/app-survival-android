@@ -50,6 +50,28 @@ it('stacks the starter app in rows on a narrow screen', () => {
   expect(new Set(ys).size).toBeGreaterThanOrEqual(3);
 });
 
+it('throws the same incidents at different builds on the same seed', () => {
+  const incidents = (change: (s: any) => void) => {
+    const sim: any = new GameSim();
+    sim.setPreset('SENIOR');
+    sim.reset({ width: 800, height: 600 }, { seed: 20261227 });
+    change(sim);
+    sim.setRunning(true);
+    const at: string[] = [];
+    const dispatch = sim.dispatchIncident.bind(sim);
+    sim.dispatchIncident = (kind: string, tiers: unknown) => { at.push(sim.timeSec + ' ' + kind); dispatch(kind, tiers); };
+    for (let i = 0; i < 150; i++) {
+      sim.rating = 5; sim.budget = 3000; sim.securityPosture = 100;
+      sim.tick();
+    }
+    return at;
+  };
+  const stock = incidents(() => {});
+  const changed = incidents((s) => { s.links.splice(0, s.links.length); });
+  expect(stock.length).toBeGreaterThan(1);
+  expect(changed).toEqual(stock);
+});
+
 it('fails a request that has nowhere to go', () => {
   const sim = fresh();
   sim.unlink(find(sim, 'UI').id, find(sim, 'VM').id);

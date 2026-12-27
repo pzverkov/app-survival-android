@@ -97,3 +97,14 @@ test('a new player gets a tip, can hide it and sees why a shift failed', async (
   await page.click('#btnStart');
   await expect(page.locator('#endRunAdvice')).toContainText('budget ran out');
 });
+
+test('a finished daily shift can be copied as a short result', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.locator('#welcomeDismiss').click({ timeout: 2000 }).catch(() => {});
+  await page.click('#btnStartDaily');
+  await page.evaluate(() => { (window as any).__SIM__.budget = -1000; });
+  await page.click('#btnStart');
+  await page.click('#endRunShare');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('daily shift');
+});

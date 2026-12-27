@@ -1,4 +1,5 @@
 import './style.css';
+import { shareText } from './share';
 import { byUrgency, coachTip, runAdvice, type CoachState } from './coach';
 import { GameSim } from './sim';
 import { MODE, EVAL_PRESET } from './types';
@@ -77,6 +78,7 @@ type UIRefs = {
   coach: HTMLElement;
   coachText: HTMLElement;
   btnCoachHide: HTMLButtonElement;
+  endRunShare: HTMLButtonElement;
   endRunAdvice: HTMLElement;
   endRunAdviceText: HTMLElement;
   shiftBar: HTMLProgressElement;
@@ -1607,6 +1609,8 @@ function showEndRunModal() {
     refs.endRunBonuses.textContent = '';
   }
 
+  lastShare = shareText(run, sim.getLastGrade()?.letter ?? '-',
+    activeChallenge?.seed === run.seed ? activeChallenge.id : null, location.origin + location.pathname);
   const advice = runAdvice(run.endReason, coachState());
   refs.endRunAdvice.hidden = !advice.length;
   refs.endRunAdviceText.textContent = advice.map(h => t(h.key, h.params)).join('\n');
@@ -1642,6 +1646,15 @@ function closeEndRun() {
   closeModal(refs.endRunModal);
 }
 
+let lastShare = '';
+refs.endRunShare.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(lastShare);
+    toast(t('toast.resultCopied'));
+  } catch {
+    window.prompt(t('history.copyPrompt'), lastShare);
+  }
+};
 refs.endRunDismiss.onclick = closeEndRun;
 refs.btnCoachHide.onclick = stopCoaching;
 // Deliberately no backdrop-to-close for the end-run modal: the postmortem
@@ -2715,6 +2728,7 @@ function bindUI(): UIRefs {
     coach: must('coach'),
     coachText: must('coachText'),
     btnCoachHide: must<HTMLButtonElement>('btnCoachHide'),
+    endRunShare: must<HTMLButtonElement>('endRunShare'),
     endRunAdvice: must('endRunAdvice'),
     endRunAdviceText: must('endRunAdviceText'),
     shiftBar: must<HTMLProgressElement>('shiftBar'),

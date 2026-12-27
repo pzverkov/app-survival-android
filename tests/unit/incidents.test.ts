@@ -28,7 +28,7 @@ const ROLL: Record<string, number> = {
 function makeSim(): any {
   const sim: any = new GameSim();
   sim.setPreset(EVAL_PRESET.SENIOR);
-  sim.lastEventAt = -1000; // bypass 26s cooldown
+  sim.lastIncidentAt = -1000; // bypass quiet period between incidents
   return sim;
 }
 
@@ -313,7 +313,7 @@ describe('mitigation gating smoke test', () => {
       // Space out each incident past the 60s compound window so we isolate
       // per-handler mitigation behavior, not stacked compound penalties.
       sim.timeSec += 120;
-      sim.lastEventAt = -1000;
+      sim.lastIncidentAt = -1000;
       force(sim, kind as keyof typeof ROLL, [0.5, 0.5, 0.5, 0.5]);
     }
     // A fully mitigated run should not drop far below 5 stars even across all incidents.
