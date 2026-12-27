@@ -145,7 +145,7 @@ const TRAFFIC_RAMP_SEC = 360;
 const TRAFFIC_MAX_GROWTH = 2.5;
 const MAIN_THREAD_SHARE = 1 / 12; // share of a second's work that lands on one frame
 const MAX_RATING_DROP_PER_SEC = 0.04; // leaves time to respond to a spike
-const INCIDENT_GAP_SEC = 30;
+const INCIDENT_GAP_SEC = 29;
 const INCIDENT_CHANCE = 0.44;
 
 export class GameSim {
@@ -1454,7 +1454,7 @@ export class GameSim {
     }
 
     // Rare new advisory
-    if (this.timeSec > 30 && this.timeSec % 210 === 0) {
+    if (this.timeSec > 30 && this.timeSec % 210 === 0) this.onSeedStream(1, () => {
       if (this.rand() < 0.28) {
         const deps: Advisory['dep'][] = ['net', 'image', 'json', 'auth', 'analytics'];
         const dep = deps[this.rng.int(0, deps.length - 1)]!;
@@ -1490,7 +1490,7 @@ export class GameSim {
           this.createTicket('SECURITY_EXPOSURE', `Patch zero-day: ${dep}`, 'Security', 3, 92, 6);
         }
       }
-    }
+    });
   }
 
 
@@ -1537,6 +1537,10 @@ export class GameSim {
 
     this.regPressure = clamp(weighted * 140 + (zeroDayActive ? 12 : 0), 0, 100);
 
+    this.onSeedStream(2, () => this.rollEnforcement());
+  }
+
+  private rollEnforcement() {
     if (this.regPressure > 70 && this.timeSec % 60 === 0 && this.rand() < 0.20) {
       this.createTicket('STORE_REJECTION', 'Store policy risk', 'Platform', 2, 75, 5);
       this.addEvent('Policy enforcement risk increased');
@@ -2706,12 +2710,18 @@ private tickCoverageGate() {
     }
 
 
-    // Incidents draw from their own per-second stream: traffic draws depend on the
-    // player's build, and everyone on a seed should face the same schedule.
+    this.onSeedStream(0, () => this.rollIncident());
+  }
+
+  /**
+   * World events draw from a stream fixed by seed, second and kind. Traffic draws depend on
+   * the player's build, and everyone on a seed should face the same events.
+   */
+  private onSeedStream(kind: number, fn: () => void) {
     const traffic = this.rng;
-    this.rng = new Rng((this.seed ^ Math.imul(this.timeSec, 0x9E3779B1)) >>> 0);
+    this.rng = new Rng((this.seed ^ Math.imul(this.timeSec * 4 + kind, 0x9E3779B1)) >>> 0);
     try {
-      this.rollIncident();
+      fn();
     } finally {
       this.rng = traffic;
     }
