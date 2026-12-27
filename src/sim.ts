@@ -34,16 +34,16 @@ import { replayActionLog } from './actionlog';
 
 export const ComponentDefs: Record<ComponentType, ComponentDef> = {
   // Core layers (Android mental model, not backend microservices)
-  UI:     { baseCap: 18, baseLat:  6,  baseFail: 0.0025, cost: 40,  upgrade: [0, 65, 95, 0],  desc: 'Screens / Compose (main-thread budget)' },
-  VM:     { baseCap: 14, baseLat:  4,  baseFail: 0.0022, cost: 55,  upgrade: [0, 70, 105, 0], desc: 'ViewModel (state + throttling)' },
-  DOMAIN: { baseCap: 12, baseLat:  6,  baseFail: 0.0026, cost: 60,  upgrade: [0, 75, 115, 0], desc: 'UseCases (business rules)' },
-  REPO:   { baseCap:  7, baseLat: 26,  baseFail: 0.0038, cost: 75,  upgrade: [0, 95, 140, 0], desc: 'Repository (I/O orchestration + caching policy)' },
+  UI:     { baseCap: 45, baseLat:  6,  baseFail: 0.0025, cost: 40,  upgrade: [0, 65, 95, 0],  desc: 'Screens / Compose (main-thread budget)' },
+  VM:     { baseCap: 35, baseLat:  4,  baseFail: 0.0022, cost: 55,  upgrade: [0, 70, 105, 0], desc: 'ViewModel (state + throttling)' },
+  DOMAIN: { baseCap: 30, baseLat:  6,  baseFail: 0.0026, cost: 60,  upgrade: [0, 75, 115, 0], desc: 'UseCases (business rules)' },
+  REPO:   { baseCap:  17.5, baseLat: 26,  baseFail: 0.0038, cost: 75,  upgrade: [0, 95, 140, 0], desc: 'Repository (I/O orchestration + caching policy)' },
 
   // Data/system
-  CACHE:  { baseCap: 12, baseLat:  4,  baseFail: 0.0020, cost: 95,  upgrade: [0, 120, 170, 0], desc: 'Cache (memory/disk; hit rate matters)' },
-  DB:     { baseCap:  4, baseLat: 42,  baseFail: 0.0065, cost: 130, upgrade: [0, 170, 240, 0], desc: 'Room DB (schema/indices/transactions)' },
-  NET:    { baseCap:  3, baseLat: 140, baseFail: 0.0180, cost: 125, upgrade: [0, 160, 230, 0], desc: 'Network (OkHttp/Retrofit; retries/timeouts)' },
-  WORK:   { baseCap:  2, baseLat: 90,  baseFail: 0.0100, cost: 85,  upgrade: [0, 120, 175, 0], desc: 'WorkManager (constraints + battery)' },
+  CACHE:  { baseCap: 30, baseLat:  4,  baseFail: 0.0020, cost: 95,  upgrade: [0, 120, 170, 0], desc: 'Cache (memory/disk; hit rate matters)' },
+  DB:     { baseCap:  10, baseLat: 42,  baseFail: 0.0065, cost: 130, upgrade: [0, 170, 240, 0], desc: 'Room DB (schema/indices/transactions)' },
+  NET:    { baseCap:  7.5, baseLat: 140, baseFail: 0.0180, cost: 125, upgrade: [0, 160, 230, 0], desc: 'Network (OkHttp/Retrofit; retries/timeouts)' },
+  WORK:   { baseCap:   5, baseLat: 90,  baseFail: 0.0100, cost: 85,  upgrade: [0, 120, 175, 0], desc: 'WorkManager (constraints + battery)' },
 
   // Sidecars (reduce incident impact; not in the critical path)
   OBS:    { baseCap: 99, baseLat:  6,  baseFail: 0.0010, cost: 65,  upgrade: [0, 90, 130, 0], desc: 'Observability (logging/tracing; cheaper repairs)' },
@@ -60,9 +60,9 @@ export const ComponentDefs: Record<ComponentType, ComponentDef> = {
   A11Y:   { baseCap: 99, baseLat:  5,  baseFail: 0.0010, cost: 75, upgrade: [0, 110, 160, 0], desc: 'Accessibility (labels, focus order, contrast)' },
 
   // v0.3.0: monetization / engagement / entry-point realism
-  BILLING:  { baseCap: 6,  baseLat: 22, baseFail: 0.0035, cost: 90, upgrade: [0, 120, 175, 0], desc: 'Billing / IAP (purchases, subscriptions, chargebacks)' },
-  PUSH:     { baseCap: 8,  baseLat: 14, baseFail: 0.0028, cost: 80, upgrade: [0, 110, 160, 0], desc: 'Push / FCM (delivery, token hygiene)' },
-  DEEPLINK: { baseCap: 12, baseLat:  6, baseFail: 0.0030, cost: 70, upgrade: [0, 100, 145, 0], desc: 'Deep link / App Links (intents, routes)' }
+  BILLING:  { baseCap: 15,  baseLat: 22, baseFail: 0.0035, cost: 90, upgrade: [0, 120, 175, 0], desc: 'Billing / IAP (purchases, subscriptions, chargebacks)' },
+  PUSH:     { baseCap: 20,  baseLat: 14, baseFail: 0.0028, cost: 80, upgrade: [0, 110, 160, 0], desc: 'Push / FCM (delivery, token hygiene)' },
+  DEEPLINK: { baseCap: 30, baseLat:  6, baseFail: 0.0030, cost: 70, upgrade: [0, 100, 145, 0], desc: 'Deep link / App Links (intents, routes)' }
 };
 
 
@@ -128,6 +128,18 @@ function layerOf(t: ComponentType): number {
     default: return 4;
   }
 }
+
+// Balance. tests/unit/balance.test.ts holds these to the target win rates.
+const DIFFICULTY: Record<EvalPreset, { traffic: number; damage: number; incidents: number }> = {
+  JUNIOR_MID: { traffic: 0.65, damage: 2.4, incidents: 0.3 },
+  SENIOR:     { traffic: 1.3,  damage: 3.5, incidents: 1 },
+  STAFF:      { traffic: 1.5,  damage: 3.5, incidents: 1 },
+  PRINCIPAL:  { traffic: 2.4,  damage: 1.2, incidents: 1.7 },
+};
+const TRAFFIC_RAMP_SEC = 360;
+const TRAFFIC_MAX_GROWTH = 2.5;
+const MAIN_THREAD_SHARE = 1 / 12; // share of a second's work that lands on one frame
+const MAX_RATING_DROP_PER_SEC = 0.08; // leaves time to respond to a spike
 
 export class GameSim {
   private nextId = 1;
@@ -341,6 +353,10 @@ export class GameSim {
   }
 
   private queues = new Map<number, Request[]>();
+
+  queueDepth(id: number): number {
+    return this.queues.get(id)?.length ?? 0;
+  }
 
   reset(bounds: Bounds, opts?: { seed?: number }) {
     this.mode = MODE.SELECT;
@@ -747,6 +763,11 @@ export class GameSim {
         this.engAdrenalineUntil = this.timeSec + 30;
         break;
     }
+    // Fixing the cause wins back the trust its incident cost.
+    if (t.kind === 'A11Y_REGRESSION') this.a11yScore = clamp(this.a11yScore + 25, 0, 100);
+    if (t.kind === 'PRIVACY_COMPLAINTS' || t.kind === 'COMPLIANCE_EU' || t.kind === 'COMPLIANCE_UK') this.privacyTrust = clamp(this.privacyTrust + 25, 0, 100);
+    if (t.kind === 'SECURITY_EXPOSURE' || t.kind === 'COMPLIANCE_US') this.securityPosture = clamp(this.securityPosture + 25, 0, 100);
+
     // If this was driven by a zero-day, mark advisories mitigated faster
     if (t.kind === 'SECURITY_EXPOSURE') {
       for (const a of this.advisories) a.mitigated = true;
@@ -788,7 +809,7 @@ export class GameSim {
   deleteSelected(): boolean {
     this.recordAction('deleteSelected', []);
     const id = this.selectedId;
-    if (!id) return false;
+    if (!id || this.nodeById(id)?.type === 'UI') return false;
     this.links = this.links.filter(l => l.from !== id && l.to !== id);
     this.queues.delete(id);
     this.components = this.components.filter(n => n.id !== id);
@@ -1169,8 +1190,8 @@ export class GameSim {
   }
 
   private createTicket(kind: TicketKind, title: string, category: Ticket['category'], severity: TicketSeverity, impact: number, effort: number, reason?: string) {
-    // Avoid duplicates of the same kind unless the existing one is deferred and old
-    const existing = this.tickets.find(t => t.kind === kind && !t.deferred);
+    // One ticket per kind, deferred or not.
+    const existing = this.tickets.find(t => t.kind === kind);
     if (existing) return;
     this.tickets.push({
       id: this.nextTicketId++,
@@ -1370,7 +1391,7 @@ export class GameSim {
       const age = clamp(t.ageSec / 240, 0, 2); // grows over ~4 minutes
       const sev = (t.severity + 1);
       const defer = t.deferred ? 0.6 : 1.0;
-      backlogImpact += (t.impact / 100) * sev * 0.010 * (1 + 0.25 * age) * defer;
+      backlogImpact += (t.impact / 100) * sev * 0.006 * (1 + 0.25 * age) * defer;
       backlogSupport += (t.impact / 100) * sev * 0.22 * (1 + 0.40 * age) * defer;
     }
     this.supportLoad = clamp(this.supportLoad + backlogSupport - 0.3, 0, 100);
@@ -1586,6 +1607,7 @@ private tickCoverageGate() {
 // --- simulation tick ------------------------------------------------------
   tick() {
     this.timeSec += 1;
+    const ratingAtStart = this.rating;
 
     // Slow-moving world pressures.
     this.tickPlatformPulse();
@@ -1620,7 +1642,9 @@ private tickCoverageGate() {
       const q = this.getQueue(n.id);
       if (q.length === 0) continue;
 
-      const isMain = (n.type === 'UI' || n.type === 'VM' || n.type === 'DOMAIN');
+      const isMain = n.type === 'UI';
+      // Only a UI wired straight to data does I/O on the main thread.
+      const skipsLayers = isMain && this.outLinks(n.id).some(id => ['REPO', 'CACHE', 'DB', 'NET'].includes(this.nodeById(id)?.type ?? ''));
 
       const cap = Math.floor(n.cap);
       const canProcess = Math.min(cap, q.length);
@@ -1652,7 +1676,7 @@ private tickCoverageGate() {
         }
 
         // MainThreadGuard: IO on main increases ANR risk and jank
-        if (isMain && (a.io + a.net) > 1.2) {
+        if (skipsLayers && (a.io + a.net) > 1.2) {
           ioOnMain += (a.io + a.net);
           anrPoints += (a.io + a.net) * 1.2;
           mainThreadMs += (a.io + a.net) * 2.5;
@@ -1750,7 +1774,7 @@ private tickCoverageGate() {
     }
 
     // FrameGuard: jank estimate (how far over 16ms we go), include GC pause
-    const over = Math.max(0, (mainThreadMs + this.gcPauseMs) - this.frameBudgetMs);
+    const over = Math.max(0, (mainThreadMs * MAIN_THREAD_SHARE + this.gcPauseMs) - this.frameBudgetMs);
     const jankBase = clamp(over / this.frameBudgetMs, 0, 3) * 100;
     const baseline = tickBaselineProfile({ active: this.baselineProfile, r8Enabled: this.r8Enabled });
     const jankNow = clamp(jankBase * (1 + this.platform.pressure * 0.30) * (1 - this.patch.jank * 0.35) * (1 + (this.coverageRiskMult - 1) * 0.25) * baseline.jankDamp, 0, 300);
@@ -1773,18 +1797,14 @@ private tickCoverageGate() {
       anrRisk * 0.25 +
       slowPenalty * 0.18 +
       (this.battery < 20 ? 0.08 : 0) +
-      a11yPenalty * 0.10 +
-      privacyPenalty * 0.12 +
-      securityPenalty * 0.10 +
-      supportPenalty * 0.06;
+      a11yPenalty * 0.010 +
+      privacyPenalty * 0.012 +
+      securityPenalty * 0.010 +
+      supportPenalty * 0.006;
 
-    const ratingGain =
-      (failureRate < 0.03 &&
-        anrRisk < 0.10 &&
-        p95 < 160 &&
-        this.a11yScore > 90 &&
-        this.privacyTrust > 90 &&
-        this.securityPosture > 90) ? 0.012 : 0.0;
+    // A rating at the floor has collapsed, so it does not recover.
+    const uiUp = this.components.some(n => n.type === 'UI' && !n.down);
+    const ratingGain = (uiUp && this.rating > 1.0 && failureRate < 0.05 && anrRisk < 0.15 && p95 < 300) ? 0.02 : 0.0;
 
     this.rating = clamp(this.rating - ratingDrop + ratingGain, 1.0, 5.0);
 
@@ -1809,9 +1829,9 @@ private tickCoverageGate() {
     // User reviews/votes happen periodically and tug rating in explainable ways.
     this.maybeReviewWave(failureRate, anrRisk, p95);
 
-    const opsCost = 0.6 + (this.timeSec / 180) * 0.35;
-    const incidentCost = failureRate > 0.2 ? 1.0 : 0;
-    this.budget -= (opsCost + incidentCost);
+    const opsCost = 0.18 + (this.timeSec / 180) * 0.1;
+    const incidentCost = failureRate > 0.2 ? 0.3 : 0;
+    this.budget -= opsCost + incidentCost;
 
     this.battery = clamp(this.battery + (this.running ? 0.06 : 0.12), 0, 100);
 
@@ -1821,9 +1841,14 @@ private tickCoverageGate() {
       this.comboActive = false;
     }
     const comboMul = this.comboActive ? 1.20 : 1.0;
-    const tickScore = this.calcTickScore(failureRate, anrRisk, p95) * comboMul;
-    if (this.comboActive) this.comboBonusAccum += tickScore - this.calcTickScore(failureRate, anrRisk, p95);
+    const tickScore = uiUp ? this.calcTickScore(failureRate, anrRisk, p95) * comboMul : 0;
+    if (this.comboActive && uiUp) this.comboBonusAccum += tickScore - this.calcTickScore(failureRate, anrRisk, p95);
     this.score += tickScore;
+
+    if (this.rating < ratingAtStart) {
+      const drop = (ratingAtStart - this.rating) * DIFFICULTY[this.preset].damage;
+      this.rating = Math.max(1.0, ratingAtStart - Math.min(MAX_RATING_DROP_PER_SEC, drop));
+    }
 
     // Shift complete: end the run in the target 8–10 minute window (per preset).
     // Only applies to active runs so unit tests that call tick() directly remain deterministic.
@@ -1896,7 +1921,7 @@ private tickCoverageGate() {
         stats: this.componentStats(selected),
         canUpgrade: selected.tier < 3,
         canRepair: selected.health < 100 || selected.down,
-        canDelete: true
+        canDelete: selected.type !== 'UI'
       } : undefined,
 
       eventsText: this.eventLines.length ? this.eventLines.join('\n') : 'No incidents… yet.',
@@ -2222,8 +2247,8 @@ private tickCoverageGate() {
   }
 
   private spawnRequests() {
-    const growth = 1 + (this.timeSec / 90);
-    const base = 7.5 * growth * this.spawnMul;
+    const growth = Math.min(TRAFFIC_MAX_GROWTH, 1 + (this.timeSec / TRAFFIC_RAMP_SEC));
+    const base = 7.5 * DIFFICULTY[this.preset].traffic * growth * this.spawnMul;
 
     // Expose a simple 0..100 "traffic" signal for other heuristics (heap/GC, etc).
     // Rough mapping: base ~7.5 at t=0 => traffic ~45.
@@ -2651,7 +2676,7 @@ private tickCoverageGate() {
 
     // security posture influences how often weird things happen
     const incidentChance = clamp(0.44 + (1 - this.securityPosture / 100) * 0.10, 0.35, 0.60);
-    if (this.rand() > incidentChance) return;
+    if (this.rand() > incidentChance * DIFFICULTY[this.preset].incidents) return;
 
     this.lastEventAt = this.timeSec;
 

@@ -54,11 +54,8 @@ function dateSeed(year: number, month: number, day: number): number {
   return ((year * 10000 + month * 100 + day) * 2654435761) >>> 0;
 }
 
-function weekNumber(d: Date): number {
-  const start = new Date(d.getUTCFullYear(), 0, 1);
-  const diff = d.getTime() - start.getTime();
-  return Math.floor(diff / (7 * 24 * 60 * 60 * 1000));
-}
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const FIRST_MONDAY = Date.UTC(1970, 0, 5);
 
 /** Get today's daily challenge (deterministic per UTC date). */
 export function getDailyChallenge(): ChallengeDef {
@@ -84,15 +81,13 @@ export function getDailyChallenge(): ChallengeDef {
 
 /** Get this week's weekly challenge (rotates on Mondays). */
 export function getWeeklyChallenge(): ChallengeDef {
-  const d = new Date();
-  const y = d.getUTCFullYear();
-  const wk = weekNumber(d);
-  const idx = (y * 53 + wk) % WEEKLY_TEMPLATES.length;
-  const tmpl = WEEKLY_TEMPLATES[idx]!;
-  const seed = dateSeed(y, wk, 0);
+  const week = Math.floor((Date.now() - FIRST_MONDAY) / WEEK_MS);
+  const monday = new Date(FIRST_MONDAY + week * WEEK_MS);
+  const tmpl = WEEKLY_TEMPLATES[week % WEEKLY_TEMPLATES.length]!;
+  const seed = dateSeed(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate());
 
   return {
-    id: `weekly-${y}-w${String(wk).padStart(2, '0')}`,
+    id: `weekly-${monday.toISOString().slice(0, 10)}`,
     type: 'WEEKLY',
     title: tmpl.title,
     description: tmpl.description,

@@ -3,6 +3,7 @@
 ## How to play
 Start a run
 1) Pick a preset (Junior Mid / Senior / Staff / Principal), then press **Start**.
+   An unattended shift collapses in two to three minutes. Harder presets raise traffic, incident damage or incident rate.
 2) Place components, link dependencies, upgrade, and fix tickets to keep the app alive.
 
 Scoring

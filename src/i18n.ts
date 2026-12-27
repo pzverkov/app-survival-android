@@ -218,7 +218,8 @@ const DICTS: Partial<Record<Lang, Dict>> = {
     'toast.achievementUnlocked': 'Achievement unlocked: {title}{tier}{reward}',
     'toast.runCopied': 'Run JSON copied',
     'toast.scoreboardCleared': 'Scoreboard cleared',
-    'toast.attemptDropped': 'Challenge or scenario ended without a result',
+    'toast.triageDeferred': 'Not enough capacity, so the ticket was deferred',
+  'toast.attemptDropped': 'Challenge or scenario ended without a result',
     'toast.noRoadmapTicket': 'No architecture debt ticket to refactor',
 
     'backlog.noTickets': 'No open tickets',

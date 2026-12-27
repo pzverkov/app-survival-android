@@ -521,11 +521,14 @@ function quickTriage() {
 
   // Highest severity first, then impact, then age.
   tickets.sort((a, b) => (b.severity - a.severity) || (b.impact - a.impact) || (b.ageSec - a.ageSec));
-  const t = tickets[0];
-  if (!t) return;
+  const top = tickets[0];
+  if (!top) return;
 
-  if (cap.cur + 1e-9 >= t.effort) sim.fixTicket(t.id);
-  else sim.deferTicket(t.id);
+  if (cap.cur + 1e-9 >= top.effort) sim.fixTicket(top.id);
+  else {
+    sim.deferTicket(top.id);
+    toast(t('toast.triageDeferred'));
+  }
 }
 
 refs.incidentOverlayDismiss.addEventListener('click', () => {
@@ -1260,7 +1263,8 @@ function syncRunButtons() {
 function startTickLoop() {
   if (tickHandle !== null) return;
   tickHandle = window.setInterval(() => {
-    if (!sim.running) {
+    // A shift does not run while the player is away.
+    if (!sim.running || document.hidden) {
       requestUISync();
       return;
     }

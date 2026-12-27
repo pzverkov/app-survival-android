@@ -41,22 +41,22 @@ describe('incident dispatcher determinism', () => {
 
     expect(fp).toMatchInlineSnapshot(`
       {
-        "a11yScore": 32.8226,
-        "anrPoints": 130.5,
-        "budget": 0,
-        "heapMb": 204.79,
-        "incidentCount": 24,
-        "netBadness": 0.2082,
-        "privacyTrust": 25.0679,
+        "a11yScore": 76.4757,
+        "anrPoints": 0,
+        "budget": 2587.833333333333,
+        "heapMb": 221.21,
+        "incidentCount": 22,
+        "netBadness": 0.9079,
+        "privacyTrust": 31.4694,
         "rating": 1,
-        "regionCompliance": "35,35,31,34,34",
+        "regionCompliance": "34,34,30,34,33",
         "regionFrozen": "44,44,44,44,44",
-        "securityPosture": 0,
-        "spawnMul": 0.0177,
-        "supportLoad": 100,
-        "ticketKinds": "A11Y_REGRESSION,ANR_RISK,ARCHITECTURE_DEBT,COMPLIANCE_EU,COMPLIANCE_UK,COMPLIANCE_US,JANK,PRIVACY_COMPLAINTS,SECURITY_EXPOSURE,STORE_REJECTION,TEST_COVERAGE",
+        "securityPosture": 0.06,
+        "spawnMul": 0.4038,
+        "supportLoad": 99.205,
+        "ticketKinds": "A11Y_REGRESSION,ARCHITECTURE_DEBT,COMPLIANCE_EU,COMPLIANCE_UK,COMPLIANCE_US,PRIVACY_COMPLAINTS,SECURITY_EXPOSURE,STORE_REJECTION,TEST_COVERAGE",
         "timeSec": 600,
-        "workRestriction": 0.3165,
+        "workRestriction": 0.0938,
       }
     `);
   });
