@@ -141,6 +141,7 @@ const DICTS: Partial<Record<Lang, Dict>> = {
     'preset.principal': 'Principal',
     'setup.placeComponent': 'Place component',
     'shop.more': 'More capacity',
+    'daily.play': "Play today's shift",
     'endRun.share': 'Copy result',
     'toast.resultCopied': 'Result copied',
     'coach.start': 'Press Start. Your app is already wired up.',

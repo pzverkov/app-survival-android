@@ -242,6 +242,8 @@ type UIRefs = {
   welcomeModal: HTMLElement;
   welcomeBackdrop: HTMLElement;
   welcomeDismiss: HTMLButtonElement;
+  welcomeDaily: HTMLButtonElement;
+  endRunDaily: HTMLButtonElement;
 
   // Challenges
   challengeDaily: HTMLElement;
@@ -1454,6 +1456,13 @@ refs.btnStartDaily.onclick = async () => {
   const mod = await loadChallengesModule();
   startChallenge(mod.getDailyChallenge());
 };
+async function playDaily() {
+  const mod = await loadChallengesModule();
+  startChallenge(mod.getDailyChallenge());
+  refs.btnStart.click();
+}
+refs.welcomeDaily.onclick = () => { closeWelcome(); void playDaily(); };
+refs.endRunDaily.onclick = () => { closeEndRun(); void playDaily(); };
 refs.btnStartWeekly.onclick = async () => {
   const mod = await loadChallengesModule();
   startChallenge(mod.getWeeklyChallenge());
@@ -1609,6 +1618,7 @@ function showEndRunModal() {
     refs.endRunBonuses.textContent = '';
   }
 
+  refs.endRunDaily.hidden = activeChallenge?.type === 'DAILY' && activeChallenge.seed === run.seed;
   lastShare = shareText(run, sim.getLastGrade()?.letter ?? '-',
     activeChallenge?.seed === run.seed ? activeChallenge.id : null, location.origin + location.pathname,
     activeScenario?.seed === run.seed ? activeScenario.title : undefined);
@@ -2883,6 +2893,8 @@ function bindUI(): UIRefs {
     welcomeModal: must('welcomeModal'),
     welcomeBackdrop: must('welcomeBackdrop'),
     welcomeDismiss: must<HTMLButtonElement>('welcomeDismiss'),
+    welcomeDaily: must<HTMLButtonElement>('welcomeDaily'),
+    endRunDaily: must<HTMLButtonElement>('endRunDaily'),
 
     challengeDaily: must('challengeDaily'),
     challengeWeekly: must('challengeWeekly'),
