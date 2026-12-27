@@ -1295,7 +1295,9 @@ function fitToView(paddingPx = canvasCssW < 520 ? 16 : 56) {
   const w = Math.max(1, maxX - minX);
   const h = Math.max(1, maxY - minY);
   const sx = (canvasCssW - paddingPx * 2) / w;
-  const sy = (canvasCssH - paddingPx * 2) / h;
+  // On narrow screens the zoom and build controls sit over the canvas, so keep the graph between them.
+  const insetY = canvasCssW < 520 ? Math.max(paddingPx, 56) : paddingPx;
+  const sy = (canvasCssH - insetY * 2) / h;
   const s = Math.max(0.35, Math.min(1.6, Math.min(sx, sy)));
   view.scale = s;
   view.tx = (canvasCssW - w * s) / 2 - minX * s;
