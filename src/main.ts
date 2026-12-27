@@ -498,7 +498,6 @@ function latestIncidentLine(eventsText: string): string {
 function openBacklog() {
   scrollToTab('overview');
   refs.backlogDetails.open = true;
-  refs.backlogDetails.scrollIntoView({ behavior: IS_E2E ? 'auto' : 'smooth', block: 'start' });
 }
 
 function quickTriage() {

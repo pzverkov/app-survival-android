@@ -498,7 +498,6 @@ canvas {
   gap: 12px;
   padding-top: 12px;
   scrollbar-gutter: stable;
-  scroll-padding-top: 120px;
   /* mask-image was previously used for the 14px top fade, but it forces
      the whole scroller to composite on every frame of a scroll. The
      ::before overlay below paints the same fade once at the viewport
@@ -1850,8 +1849,9 @@ html.e2e *, html.e2e *::before, html.e2e *::after {
     border-radius: 20px 20px 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  /* The ticket list is already in view, so a floating alert would only hide it. */
-  .incidentOverlay { display: none; }
+  /* A slim strip at the bottom, so the alert neither hides the architecture nor the top ticket. */
+  .incidentOverlay { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; transform: none; }
+  #incidentOverlayHint, #incidentOverlayBacklog, #incidentOverlayRefill { display: none; }
 }
 
 #modePill[hidden] { display: none; }
@@ -1886,4 +1886,23 @@ html.e2e *, html.e2e *::before, html.e2e *::after {
   .topbar .topActions .btn { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
   .topbar .tabBar { gap: 2px; }
   .topbar .tabBtn { padding: 6px; min-height: 44px; }
+}
+
+/* The incident card sits below the zoom controls. */
+@media (min-width: 901px) { .incidentOverlay { top: 64px; } }
+
+/* Narrow desktop canvases show the mode buttons as icons. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .buildBar .segmented .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Phones held sideways: keep the action column beside the architecture. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 900px) {
+  .wrap { grid-template-columns: minmax(0, 1fr) minmax(300px, 42%); grid-template-rows: auto minmax(0, 1fr); }
+  .side { border-radius: 0; border-top: none; border-left: 1px solid var(--md-sys-color-outline-variant); }
+  .topbar .statusStrip { flex: 1 1 0; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 900px) {
+  .incidentOverlay { right: auto; width: min(360px, 55%); }
 }
