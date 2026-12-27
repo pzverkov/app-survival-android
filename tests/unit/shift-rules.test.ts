@@ -36,6 +36,7 @@ it('starts a shift with a clean architecture', () => {
   const sim = fresh();
   expect(sim.architectureDebt).toBe(0);
   expect(sim.tickets).toHaveLength(0);
+  expect(sim.getArchViolations()).toEqual([]);
   sim.link(find(sim, 'VM').id, find(sim, 'DB').id);
   expect(sim.architectureDebt).toBeGreaterThan(0);
 });

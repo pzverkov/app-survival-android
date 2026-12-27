@@ -1,7 +1,7 @@
 # Architecture rules and debt
 
 Architecture rules and debt (Clean Architecture “gameified”)
-- The linker enforces a layered model (UI → VM → DOMAIN → REPO → DATA). “Sidecars” (OBS/FLAGS/A11Y) can be depended on from anywhere.
+- The linker enforces a layered model (UI → VM → DOMAIN → REPO → DATA). “Sidecars” (OBS/FLAGS/A11Y/DEEPLINK) can be depended on from anywhere. WorkManager and push are entry points, so they may call Domain and Repo.
 - Breaking the rules creates **ARCHITECTURE_DEBT** tickets and increases an **Architecture debt (0..100)** meter.
 - Debt increases fragility and drags down the score until you pay it down.
 
