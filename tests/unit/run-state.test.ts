@@ -54,6 +54,11 @@ describe('score integrity', () => {
     expect(isScoreSane(run.finalScore, run.durationSec, run.multiplier, run.bonusScore)).toBe(true);
   });
 
+  it('accepts a run with every reward that spends all its budget on refactors', () => {
+    // 15,740 from achievements, plus $6,350 of lifetime budget at 90 score per $70.
+    expect(isScoreSane(15_740 + 8_164, 0, 1, 15_740 + 8_164)).toBe(true);
+  });
+
   it('caps what rewards can explain', () => {
     expect(isScoreSane(1e9, 5, 1, 1e9)).toBe(false);
   });

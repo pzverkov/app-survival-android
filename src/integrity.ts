@@ -118,8 +118,8 @@ export async function verifyStorageKey(lsKey: string, key: CryptoKey): Promise<b
 // Score sanity check
 // ---------------------------------------------------------------------------
 
-// Every achievement reward adds up to 15,740. The rest is headroom for refactor bonuses, which have no fixed total.
-const MAX_BONUS_SCORE = 20_000;
+// Achievement rewards total 15,740. Refactors cost budget: $6,350 per run at most, at 90 score per $70, so 8,164.
+const MAX_BONUS_SCORE = 24_000;
 
 /** Max per-tick score is 12. Allow 25% tolerance for floating-point drift. */
 export function isScoreSane(finalScore: number, durationSec: number, multiplier: number, bonusScore = 0): boolean {
