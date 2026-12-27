@@ -106,8 +106,9 @@ test('tap on canvas selects a component (touch)', async ({ page }) => {
     return { x: r.left + (c.x * v.scale + v.tx), y: r.top + (c.y * v.scale + v.ty) };
   });
 
+  await page.evaluate(() => { (window as any).__SIM__.selectedId = null; });
   await page.touchscreen.tap(tap.x, tap.y);
-  await expect(page.locator('#selName')).not.toHaveText('None');
+  await expect.poll(() => page.evaluate(() => (window as any).__SIM__.selectedId)).not.toBeNull();
 });
 
 test('drag in Select mode moves the component with the finger', async ({ page }) => {
