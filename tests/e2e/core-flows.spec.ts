@@ -108,3 +108,14 @@ test('a finished daily shift can be copied as a short result', async ({ page, co
   await page.click('#endRunShare');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('daily shift');
 });
+
+test('the end screen starts the daily shift in one press, once', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => { (window as any).__SIM__.budget = -1000; });
+  await page.click('#btnStart');
+  await page.click('#endRunDaily');
+  await expect(page.locator('#btnStart')).toBeDisabled();
+  await page.evaluate(() => { (window as any).__SIM__.budget = -1000; });
+  await expect(page.locator('#endRunModal')).toBeVisible();
+  await expect(page.locator('#endRunDaily')).toBeHidden();
+});

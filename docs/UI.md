@@ -18,6 +18,7 @@
 
 - First run: a one-line tip above the capacity card says what to do next. It goes away when the run ends or the player hides it. A failed shift lists what went wrong.
 
+- Welcome and end screens: Play today's shift loads the daily challenge and starts it. The end screen leaves it out after a daily run.
 - End screen: Copy result puts a three line summary on the clipboard, with the date for a daily or weekly shift and the seed otherwise. Incidents, zero-days and audits follow the seed, so players on the same shift face the same events.
 
 - Sparklines: inline SVG trend lines for failures, jank and heap over a rolling 60 seconds.
