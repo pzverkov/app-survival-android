@@ -14,7 +14,7 @@
 
 - Canvas: zoom in the top right. "Place component" and the Select, Link and Unlink modes sit in the bottom left.
 
-- Phones (900px and narrower): the architecture sits above the action column. The incident card shrinks to a strip at the bottom with Quick triage. A phone held sideways keeps the action column beside the architecture.
+- Phones (900px and narrower): the architecture sits above the action column. The incident card shrinks to a strip at the bottom with Quick triage. A phone held sideways keeps the action column beside the architecture. Narrow screens stack the starter app in three rows so the parts stay readable.
 
 - Sparklines: inline SVG trend lines for failures, jank and heap over a rolling 60 seconds.
 

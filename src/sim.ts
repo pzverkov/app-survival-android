@@ -516,6 +516,17 @@ export class GameSim {
 
     this.components.push(nUI, nVM, nD, nR, nC, nDB, nN, nW, nO, nF);
 
+    // A phone cannot fit the wide graph at a readable size, so stack it in rows.
+    if (bounds.width < 520) {
+      const mid = bounds.width / 2;
+      const rows: [Component, number, number][] = [
+        [nUI, -135, -90], [nVM, -45, -90], [nD, 45, -90],
+        [nDB, -135, 0], [nC, -45, 0], [nR, 45, 0], [nN, 135, 45],
+        [nO, -135, 90], [nF, -45, 90], [nW, 45, 90],
+      ];
+      for (const [n, dx, dy] of rows) { n.x = mid + dx; n.y = cy + dy; }
+    }
+
     // Starter layout: these are part of the reset's initial state, not user
     // actions. Suppress recording so the action log only contains player input.
     const wasSuppressed = this.suppressActionLog;

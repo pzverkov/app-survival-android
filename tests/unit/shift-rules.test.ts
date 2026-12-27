@@ -41,6 +41,15 @@ it('starts a shift with a clean architecture', () => {
   expect(sim.architectureDebt).toBeGreaterThan(0);
 });
 
+it('stacks the starter app in rows on a narrow screen', () => {
+  const sim: any = new GameSim();
+  sim.reset({ width: 390, height: 355 }, { seed: 1 });
+  const xs = sim.components.map((c: any) => c.x);
+  const ys = sim.components.map((c: any) => c.y);
+  expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(270);
+  expect(new Set(ys).size).toBeGreaterThanOrEqual(3);
+});
+
 it('fails a request that has nowhere to go', () => {
   const sim = fresh();
   sim.unlink(find(sim, 'UI').id, find(sim, 'VM').id);
