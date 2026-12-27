@@ -32,6 +32,14 @@ describe('the UI is the app', () => {
   });
 });
 
+it('fails a request that has nowhere to go', () => {
+  const sim = fresh();
+  sim.unlink(find(sim, 'UI').id, find(sim, 'VM').id);
+  sim.setRunning(true);
+  for (let i = 0; i < 5; i++) sim.tick();
+  expect(sim.reqFail).toBeGreaterThan(sim.reqOk);
+});
+
 it('a deferred ticket does not come back as a duplicate', () => {
   const sim = fresh();
   const janks = () => sim.tickets.filter((x: any) => x.kind === 'JANK');
@@ -46,6 +54,10 @@ describe('postmortem grade follows survival', () => {
 
   it('gives an early collapse a D', () => {
     expect(gradePostmortem([], run('RATING_COLLAPSED', 100)).letter).toBe('D');
+  });
+
+  it('lets a finished shift earn the top grade', () => {
+    expect(gradePostmortem([], run('SHIFT_COMPLETE', 540)).letter).toBe('S');
   });
 
   it('caps an unfinished shift at C', () => {

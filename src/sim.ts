@@ -131,15 +131,15 @@ function layerOf(t: ComponentType): number {
 
 // Balance. tests/unit/balance.test.ts holds these to the target win rates.
 const DIFFICULTY: Record<EvalPreset, { traffic: number; damage: number; incidents: number }> = {
-  JUNIOR_MID: { traffic: 0.65, damage: 2.4, incidents: 0.3 },
-  SENIOR:     { traffic: 1.3,  damage: 3.5, incidents: 1 },
-  STAFF:      { traffic: 1.5,  damage: 3.5, incidents: 1 },
-  PRINCIPAL:  { traffic: 2.4,  damage: 1.2, incidents: 1.7 },
+  JUNIOR_MID: { traffic: 0.85, damage: 2.4, incidents: 0.6 },
+  SENIOR:     { traffic: 1.4,  damage: 2.4, incidents: 1.15 },
+  STAFF:      { traffic: 1.65, damage: 2.4, incidents: 1.6 },
+  PRINCIPAL:  { traffic: 2.4,  damage: 1.6, incidents: 1.7 },
 };
 const TRAFFIC_RAMP_SEC = 360;
 const TRAFFIC_MAX_GROWTH = 2.5;
 const MAIN_THREAD_SHARE = 1 / 12; // share of a second's work that lands on one frame
-const MAX_RATING_DROP_PER_SEC = 0.08; // leaves time to respond to a spike
+const MAX_RATING_DROP_PER_SEC = 0.04; // leaves time to respond to a spike
 
 export class GameSim {
   private nextId = 1;
@@ -1274,7 +1274,7 @@ export class GameSim {
     const out: Array<{ kind: TicketKind; reason: string; ticks: number }> = [];
     for (const [kind, c] of this.candidateTickets) {
       // Only surface candidates that aren't already live tickets.
-      if (this.tickets.some(t => t.kind === kind && !t.deferred)) continue;
+      if (this.tickets.some(t => t.kind === kind)) continue;
       out.push({ kind, reason: c.lastReason, ticks: c.consecutive });
     }
     return out;
@@ -1703,8 +1703,12 @@ private tickCoverageGate() {
             this.log(`${n.type} went DOWN.`);
           }
         } else {
-          ok++;
           const targets = this.routeFrom(n, req.type);
+          if (!targets) {
+            fail++;
+            continue;
+          }
+          ok++;
           for (const tid of targets) {
             const tn = this.nodeById(tid);
             if (!tn || tn.down) continue;
@@ -2280,13 +2284,15 @@ private tickCoverageGate() {
     }
   }
 
-  private routeFrom(component: Component, reqType: ActionKey): number[] {
+  /** Where a request goes next; null when it needs a part that is missing or down. */
+  private routeFrom(component: Component, reqType: ActionKey): number[] | null {
     const outs = this.outLinks(component.id)
       .map(id => this.nodeById(id))
       .filter((n): n is Component => Boolean(n))
       .filter(n => !n.down);
 
-    if (outs.length === 0) return [];
+    // Only storage and the network answer a request. Anywhere else a dead end fails it.
+    if (outs.length === 0) return ['CACHE', 'DB', 'NET'].includes(component.type) ? [] : null;
 
     if (component.type !== 'REPO') {
       return [outs[0]!.id];
@@ -2296,23 +2302,26 @@ private tickCoverageGate() {
     const db = outs.find(n => n.type === 'DB');
     const net = outs.find(n => n.type === 'NET');
 
+    // The database can sit behind the cache, as in the starter layout.
+    const stored = Boolean(db) || Boolean(cache && this.outLinks(cache.id).some(id => {
+      const behind = this.nodeById(id);
+      return behind?.type === 'DB' && !behind.down;
+    }));
+
     const targets: number[] = [];
 
-    if (reqType === 'UPLOAD') {
-      if (net) targets.push(net.id);
-      return targets;
-    }
+    if (reqType === 'UPLOAD') return net ? [net.id] : null;
 
     if (reqType === 'WRITE') {
+      if (!stored) return null;
       if (db) targets.push(db.id);
       if (net && this.rand() < 0.25) targets.push(net.id);
       return targets;
     }
 
     if (reqType === 'SYNC') {
-      if (net) targets.push(net.id);
-      if (db) targets.push(db.id);
-      return targets;
+      if (!net || !stored) return null;
+      return db ? [net.id, db.id] : [net.id];
     }
 
     // READ/SCROLL/SEARCH
@@ -2323,7 +2332,10 @@ private tickCoverageGate() {
     const hit = clamp(baseHit + (cacheTier - 1) * 0.18, 0, 0.88);
     const isHit = cache ? (this.rand() < hit) : false;
 
-    if (!isHit && db) targets.push(db.id);
+    if (!isHit) {
+      if (!stored) return null;
+      if (db) targets.push(db.id);
+    }
     if (reqType === 'SCROLL' && net && this.rand() < 0.55) targets.push(net.id);
     if (reqType === 'SEARCH' && net && this.rand() < 0.20) targets.push(net.id);
 

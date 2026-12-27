@@ -20,6 +20,12 @@ describe.each(TARGETS)('%s balance', (preset, min, max) => {
     expect(secs[50]).toBeLessThanOrEqual(160);
   });
 
+  it('does not reward deleting the app or skipping repairs', () => {
+    const won = (bot: Bot) => runs(preset, bot).filter((r) => r.endReason === 'SHIFT_COMPLETE').length;
+    expect(won('stripped')).toBe(0);
+    expect(won('triage')).toBeLessThanOrEqual(SEEDS.length * 0.05);
+  }, 60_000);
+
   it('lets a competent player finish the target share of shifts', () => {
     const won = runs(preset, 'competent').filter((r) => r.endReason === 'SHIFT_COMPLETE').length / SEEDS.length;
     expect(won).toBeGreaterThanOrEqual(min);

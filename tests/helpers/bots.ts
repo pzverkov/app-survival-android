@@ -4,10 +4,10 @@ import type { ComponentType, EvalPreset } from '../../src/types';
 const HARDENING: ComponentType[] = ['AUTH', 'KEYSTORE', 'SANITIZER', 'A11Y', 'ABUSE'];
 
 /** One action, in the order a competent player would reach for it. */
-function act(sim: GameSim) {
+function act(sim: GameSim, repairs: boolean) {
   const select = (id: number) => sim.setSelected(id);
   const hurt = sim.components.find((c) => c.down || c.health < 50);
-  if (hurt) {
+  if (hurt && repairs) {
     select(hurt.id);
     if (sim.repairSelected().ok) return;
   }
@@ -22,6 +22,7 @@ function act(sim: GameSim) {
     }
     if (sim.budget > 900 && sim.buyCapacityRefill().ok) return;
   }
+  if (!repairs) return;
   const busiest = sim.components
     .filter((c) => c.tier < 3 && sim.queueDepth(c.id) > c.cap)
     .sort((a, b) => sim.queueDepth(b.id) / b.cap - sim.queueDepth(a.id) / a.cap)[0];
@@ -33,16 +34,26 @@ function act(sim: GameSim) {
   if (missing && sim.budget > 1200) sim.addComponent(missing, 100, 100);
 }
 
-export type Bot = 'idle' | 'competent';
+/**
+ * idle: presses Start and nothing else. competent: repairs, fixes, upgrades and hardens.
+ * triage: only fixes tickets. stripped: deletes everything behind the UI, then plays competently.
+ */
+export type Bot = 'idle' | 'competent' | 'triage' | 'stripped';
 
 export function playShift(preset: EvalPreset, seed: number, bot: Bot) {
   const sim = new GameSim();
   sim.setPreset(preset);
   sim.reset({ width: 800, height: 600 }, { seed });
+  if (bot === 'stripped') {
+    for (const c of [...sim.components]) {
+      sim.setSelected(c.id);
+      sim.deleteSelected();
+    }
+  }
   sim.setRunning(true);
   while (sim.running) {
     // A person manages about one action every two seconds.
-    if (bot === 'competent' && sim.timeSec % 2 === 0) act(sim);
+    if (bot !== 'idle' && sim.timeSec % 2 === 0) act(sim, bot !== 'triage');
     sim.tick();
   }
   return sim.lastRun!;
