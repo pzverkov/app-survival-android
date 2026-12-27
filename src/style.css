@@ -1878,3 +1878,12 @@ html.e2e *, html.e2e *::before, html.e2e *::after {
   #ticketList > .ticket { flex-wrap: nowrap; }
   #ticketList > .ticket:first-child:not(.is-deferred) .ticketBtns { flex: 0 0 auto; align-self: stretch; }
 }
+
+/* Phones: run controls and tabs share one row, leaving the height to the architecture. */
+@media (max-width: 520px) {
+  .topbar { gap: 6px; padding: 6px 8px; }
+  .topbar .topActions { gap: 2px; }
+  .topbar .topActions .btn { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .topbar .tabBar { gap: 2px; }
+  .topbar .tabBtn { padding: 6px; min-height: 44px; }
+}
