@@ -140,6 +140,7 @@ const DICTS: Partial<Record<Lang, Dict>> = {
     'preset.staff': 'Staff',
     'preset.principal': 'Principal',
     'setup.placeComponent': 'Place component',
+    'shop.more': 'More capacity',
     'btn.add': 'Add',
     'component.UI': 'UI',
     'component.VM': 'ViewModel',

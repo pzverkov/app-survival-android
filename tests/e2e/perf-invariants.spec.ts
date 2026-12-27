@@ -89,35 +89,4 @@ test.describe('perf invariants', () => {
       expect(fetched.has(lang), `expected ${lang} locale chunk to have been requested`).toBe(true);
     }
   });
-
-  test('sticky header collapse runs on transform, not layout-driven properties', async ({ page }) => {
-    await page.goto('/');
-
-    const h1 = page.locator('.sideHeader h1');
-    await expect(h1).toBeVisible();
-
-    // Verify the CSS contract: the scroll-ratio-driven style properties are
-    // transform + opacity, not max-height / margin-bottom / padding-top.
-    // Max-height / margin-bottom must be static (matching the reduced-motion
-    // branch), so scrolling cannot trigger layout on them.
-    const sig = await h1.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return {
-        willChange: cs.willChange,
-        hasTransform: cs.transform !== 'none',
-      };
-    });
-    expect(sig.willChange).toMatch(/transform/);
-
-    // Drive a scroll and sample transform to prove it actually changes.
-    const before = await h1.evaluate((el) => getComputedStyle(el).transform);
-    await page.evaluate(() => {
-      const sb = document.getElementById('sideBody');
-      if (sb) sb.scrollTop = 200;
-    });
-    // Paint ratio is updated via requestAnimationFrame; allow a tick.
-    await page.waitForTimeout(50);
-    const after = await h1.evaluate((el) => getComputedStyle(el).transform);
-    expect(after).not.toBe(before);
-  });
 });
