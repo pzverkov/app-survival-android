@@ -32,6 +32,14 @@ describe('the UI is the app', () => {
   });
 });
 
+it('starts a shift with a clean architecture', () => {
+  const sim = fresh();
+  expect(sim.architectureDebt).toBe(0);
+  expect(sim.tickets).toHaveLength(0);
+  sim.link(find(sim, 'VM').id, find(sim, 'DB').id);
+  expect(sim.architectureDebt).toBeGreaterThan(0);
+});
+
 it('fails a request that has nowhere to go', () => {
   const sim = fresh();
   sim.unlink(find(sim, 'UI').id, find(sim, 'VM').id);

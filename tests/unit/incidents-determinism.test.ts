@@ -44,7 +44,7 @@ describe('incident dispatcher determinism', () => {
         "a11yScore": 99.5472,
         "anrPoints": 2.01,
         "budget": 2542.833333333333,
-        "heapMb": 247.85,
+        "heapMb": 196.64,
         "incidentCount": 23,
         "netBadness": 0.3333,
         "privacyTrust": 0,
@@ -54,7 +54,7 @@ describe('incident dispatcher determinism', () => {
         "securityPosture": 0,
         "spawnMul": 0.2528,
         "supportLoad": 100,
-        "ticketKinds": "ARCHITECTURE_DEBT,COMPLIANCE_EU,COMPLIANCE_UK,COMPLIANCE_US,CRASH_SPIKE,PRIVACY_COMPLAINTS,SECURITY_EXPOSURE,STORE_REJECTION,TEST_COVERAGE",
+        "ticketKinds": "COMPLIANCE_EU,COMPLIANCE_UK,COMPLIANCE_US,CRASH_SPIKE,PRIVACY_COMPLAINTS,SECURITY_EXPOSURE,STORE_REJECTION,TEST_COVERAGE",
         "timeSec": 600,
         "workRestriction": 0.2711,
       }

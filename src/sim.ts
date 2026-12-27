@@ -901,6 +901,11 @@ export class GameSim {
     const sidecars = new Set<ComponentType>(['OBS', 'FLAGS', 'A11Y', 'DEEPLINK']);
     if (sidecars.has(toType)) return { ok: true, debtAdd: 0, reason: 'sidecar ok', blocksInPrincipal: false };
 
+    // WorkManager and push services are entry points, so they may call into the app like the UI does.
+    if ((fromType === 'WORK' || fromType === 'PUSH') && (toType === 'DOMAIN' || toType === 'REPO')) {
+      return { ok: true, debtAdd: 0, reason: 'entry point ok', blocksInPrincipal: false };
+    }
+
     const a = layerOf(fromType);
     const b = layerOf(toType);
 

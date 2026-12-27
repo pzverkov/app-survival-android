@@ -33,7 +33,6 @@ export type Dict = Record<string, string>;
 const DICTS: Partial<Record<Lang, Dict>> = {
   en: {
     'app.title': 'App Survival: Android Release Night',
-    'app.badge': 'M3 • TS + Vite',
 
     'nav.overview': 'Overview',
     'nav.backlog': 'Backlog',
