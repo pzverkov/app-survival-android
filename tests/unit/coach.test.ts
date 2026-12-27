@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coachTip, runAdvice, type CoachState } from '../../src/coach';
+import { byUrgency, coachTip, runAdvice, type CoachState } from '../../src/coach';
 
 const calm: CoachState = {
   timeSec: 30,
@@ -8,7 +8,7 @@ const calm: CoachState = {
   parts: [{ type: 'NET', health: 100, down: false }],
   tickets: [],
 };
-const ticket = { severity: 3, effort: 5, deferred: false };
+const ticket = { severity: 3, impact: 80, ageSec: 0, effort: 5, deferred: false };
 
 describe('the first shift guide', () => {
   it('starts by asking the player to press Start', () => {
@@ -24,6 +24,14 @@ describe('the first shift guide', () => {
     expect(coachTip({ ...calm, tickets: [ticket] })?.key).toBe('coach.ticket');
     expect(coachTip({ ...calm, capacity: 2, tickets: [ticket] })?.key).toBe('coach.capacity');
     expect(coachTip({ ...calm, tickets: [{ ...ticket, deferred: true }] })?.key).toBe('coach.steady');
+  });
+
+  it('judges the same ticket the list shows on top', () => {
+    const cheap = { severity: 2, impact: 40, ageSec: 90, effort: 2, deferred: false };
+    const big = { severity: 2, impact: 90, ageSec: 1, effort: 6, deferred: false };
+    const parked = { severity: 3, impact: 95, ageSec: 1, effort: 1, deferred: true };
+    expect([parked, cheap, big].sort(byUrgency)).toEqual([big, cheap, parked]);
+    expect(coachTip({ ...calm, capacity: 3, tickets: [parked, cheap, big] })?.key).toBe('coach.capacity');
   });
 
   it('warns about a worn part when nothing is urgent', () => {

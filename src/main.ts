@@ -1,5 +1,5 @@
 import './style.css';
-import { coachTip, runAdvice, type CoachState } from './coach';
+import { byUrgency, coachTip, runAdvice, type CoachState } from './coach';
 import { GameSim } from './sim';
 import { MODE, EVAL_PRESET } from './types';
 import type { Mode, ComponentType, Ticket, EvalPreset, RefactorAction } from './types';
@@ -579,6 +579,10 @@ refs.presetSelect.addEventListener('change', () => {
   scheduleSync();
 });
 
+// Tips show until the first run ends or the player hides them.
+const COACHED_KEY = 'asr:coached:v1';
+let coached = false;
+try { coached = Boolean(localStorage.getItem(COACHED_KEY)); } catch { /* ignore */ }
 // Tabs --------------------------------------------------------------------
 type TabId = 'overview' | 'signals' | 'history';
 
@@ -998,7 +1002,7 @@ function renderTickets() {
   const unlocks = ach.getShopUnlocks(refs.presetSelect.value as EvalPreset);
   const tickets = sim.getTickets()
     .slice()
-    .sort((a: Ticket, b: Ticket) => (b.severity - a.severity) || (b.impact - a.impact) || (b.ageSec - a.ageSec))
+    .sort(byUrgency)
     .slice(0, 7);
 
   setText(refs.capVal, `${cap.cur.toFixed(1)}/${cap.max.toFixed(0)}`);
@@ -1523,10 +1527,6 @@ afterFirstPaint().then(() => loadScenariosModule()).then((mod) => {
 
 // --- Welcome modal (first visit only) -------------------------------------
 const WELCOME_KEY = 'asr:welcomed:v1';
-// Tips show until the first run ends or the player hides them.
-const COACHED_KEY = 'asr:coached:v1';
-let coached = false;
-try { coached = Boolean(localStorage.getItem(COACHED_KEY)); } catch { /* ignore */ }
 function stopCoaching() {
   coached = true;
   refs.coach.hidden = true;
