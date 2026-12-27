@@ -1,0 +1,66 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { GameSim } from '../../src/sim';
+import { gradePostmortem } from '../../src/postmortem';
+import { getWeeklyChallenge } from '../../src/challenges';
+import type { RunResult } from '../../src/types';
+
+const BOUNDS = { width: 800, height: 600 };
+const fresh = (): any => {
+  const sim = new GameSim();
+  sim.reset(BOUNDS, { seed: 1 });
+  return sim;
+};
+const find = (sim: any, type: string) => sim.components.find((c: any) => c.type === type);
+
+afterEach(() => vi.useRealTimers());
+
+describe('the UI is the app', () => {
+  it('cannot be deleted', () => {
+    const sim = fresh();
+    sim.setSelected(find(sim, 'UI').id);
+    expect(sim.deleteSelected()).toBe(false);
+    expect(find(sim, 'UI')).toBeDefined();
+  });
+
+  it('earns nothing and recovers nothing while it is down', () => {
+    const sim = fresh();
+    find(sim, 'UI').down = true;
+    sim.rating = 3;
+    sim.tick();
+    expect(sim.score).toBe(0);
+    expect(sim.rating).toBeLessThanOrEqual(3);
+  });
+});
+
+it('a deferred ticket does not come back as a duplicate', () => {
+  const sim = fresh();
+  const janks = () => sim.tickets.filter((x: any) => x.kind === 'JANK');
+  sim.createTicket('JANK', 'Jank', 'Performance', 1, 40, 3);
+  sim.deferTicket(janks()[0].id);
+  sim.createTicket('JANK', 'Jank', 'Performance', 1, 40, 3);
+  expect(janks()).toHaveLength(1);
+});
+
+describe('postmortem grade follows survival', () => {
+  const run = (endReason: string, durationSec: number) => ({ endReason, durationSec, rating: 1, architectureDebt: 0 }) as RunResult;
+
+  it('gives an early collapse a D', () => {
+    expect(gradePostmortem([], run('RATING_COLLAPSED', 100)).letter).toBe('D');
+  });
+
+  it('caps an unfinished shift at C', () => {
+    expect(gradePostmortem([], run('BUDGET_DEPLETED', 400)).letter).toBe('C');
+  });
+});
+
+it('the weekly challenge changes on Monday', () => {
+  vi.useFakeTimers();
+  const id = (iso: string) => {
+    vi.setSystemTime(new Date(iso));
+    return getWeeklyChallenge().id;
+  };
+  const monday = id('2026-03-02T12:00:00Z');
+  expect(id('2026-03-08T12:00:00Z')).toBe(monday);
+  expect(id('2026-03-09T12:00:00Z')).not.toBe(monday);
+  expect(id('2026-03-01T12:00:00Z')).not.toBe(monday);
+});

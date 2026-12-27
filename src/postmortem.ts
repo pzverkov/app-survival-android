@@ -47,6 +47,8 @@ function matchTicketKindForIncident(msg: string): TicketKind | null {
   return null;
 }
 
+const EARLY_COLLAPSE_SEC = 240;
+
 function clamp(x: number, a: number, b: number): number {
   return Math.max(a, Math.min(b, x));
 }
@@ -88,14 +90,18 @@ export function gradePostmortem(events: SimEvent[], run: RunResult): PostmortemG
     ? 1
     : clamp(prevented / timings.length, 0, 1);
 
-  const ttmScore = 1 - clamp(ttmSec / 120, 0, 1);
-  const composite = 0.4 * preventionScore + 0.35 * rootCauseAlignment + 0.25 * ttmScore;
+  const ttmScore = timings.length > 0 && mitigated.length === 0 ? 0 : 1 - clamp(ttmSec / 120, 0, 1);
+  // A shield bought ahead of an incident is a bonus, not a requirement.
+  const composite = 0.6 * rootCauseAlignment + 0.4 * ttmScore + (timings.length ? 0.1 * preventionScore : 0);
 
-  const letter: PostmortemGrade['letter'] =
+  const earned: PostmortemGrade['letter'] =
     composite > 0.85 ? 'S' :
     composite > 0.70 ? 'A' :
     composite > 0.50 ? 'B' :
     composite > 0.30 ? 'C' : 'D';
+  // Survival caps the grade: no unfinished shift rates above C.
+  const letter = run.endReason === 'SHIFT_COMPLETE' ? earned
+    : run.durationSec < EARLY_COLLAPSE_SEC || earned === 'D' ? 'D' : 'C';
 
   const callouts: string[] = [];
   if (mitigated.length > 0) {

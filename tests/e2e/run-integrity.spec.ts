@@ -31,7 +31,7 @@ test('deleting an upgraded component still fails the no-upgrades challenge', asy
   await expect(page.locator('#challengeWeekly')).toContainText('Base Tier Only');
   await page.evaluate(() => {
     const sim = (window as any).__SIM__;
-    sim.selectedId = sim.components[0].id;
+    sim.selectedId = sim.components[1].id;
     sim.upgradeSelected();
     sim.deleteSelected();
     sim.timeSec = 100_000;

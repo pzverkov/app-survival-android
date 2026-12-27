@@ -42,7 +42,7 @@ describe('score integrity', () => {
   it('remembers an upgrade after the component is deleted', () => {
     const sim = new GameSim();
     sim.reset(BOUNDS, { seed: 1 });
-    sim.selectedId = sim.components[0]!.id;
+    sim.selectedId = sim.components[1]!.id;
     expect(sim.upgradeSelected().ok).toBe(true);
     sim.deleteSelected();
     expect(sim.upgradesUsed).toBe(1);

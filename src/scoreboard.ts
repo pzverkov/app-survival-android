@@ -1,7 +1,8 @@
 import type { ScoreEntry } from './types';
 import { sealStorageKey, verifyStorageKey } from './integrity';
 
-const KEY = 'asr:scoreboard:v1';
+// Bumped when a balance change makes earlier scores incomparable.
+const KEY = 'asr:scoreboard:v2';
 const MAX = 20;
 
 export function loadScoreboard(): ScoreEntry[] {
