@@ -129,6 +129,11 @@ function layerOf(t: ComponentType): number {
   }
 }
 
+// WorkManager and push services are entry points, so they may call into the app like the UI does.
+function isEntryPointCall(from: ComponentType, to: ComponentType): boolean {
+  return (from === 'WORK' || from === 'PUSH') && (to === 'DOMAIN' || to === 'REPO');
+}
+
 // Balance. tests/unit/balance.test.ts holds these to the target win rates.
 const DIFFICULTY: Record<EvalPreset, { traffic: number; damage: number; incidents: number }> = {
   JUNIOR_MID: { traffic: 0.85, damage: 2.4, incidents: 0.6 },
@@ -901,8 +906,7 @@ export class GameSim {
     const sidecars = new Set<ComponentType>(['OBS', 'FLAGS', 'A11Y', 'DEEPLINK']);
     if (sidecars.has(toType)) return { ok: true, debtAdd: 0, reason: 'sidecar ok', blocksInPrincipal: false };
 
-    // WorkManager and push services are entry points, so they may call into the app like the UI does.
-    if ((fromType === 'WORK' || fromType === 'PUSH') && (toType === 'DOMAIN' || toType === 'REPO')) {
+    if (isEntryPointCall(fromType, toType)) {
       return { ok: true, debtAdd: 0, reason: 'entry point ok', blocksInPrincipal: false };
     }
 
@@ -946,7 +950,7 @@ export class GameSim {
     for (const l of this.links) {
       const a = this.components.find(c => c.id === l.from);
       const b = this.components.find(c => c.id === l.to);
-      if (!a || !b) continue;
+      if (!a || !b || isEntryPointCall(a.type, b.type)) continue;
 
       const la = layerOf(a.type);
       const lb = layerOf(b.type);
@@ -968,7 +972,7 @@ export class GameSim {
     for (const l of this.links) {
       const a = this.components.find(c => c.id === l.from);
       const b = this.components.find(c => c.id === l.to);
-      if (!a || !b) continue;
+      if (!a || !b || isEntryPointCall(a.type, b.type)) continue;
 
       const la = layerOf(a.type);
       const lb = layerOf(b.type);
