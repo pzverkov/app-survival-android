@@ -51,7 +51,8 @@ test('a short run with large rewards is not flagged', async ({ page }) => {
   });
   await page.locator('#btnStart').click();
   await expect(page.locator('#endRunDismiss')).toBeVisible();
-  await page.waitForTimeout(500);
+  // The badge refreshes on the next one-second tick.
+  await page.waitForTimeout(1500);
   await expect(page.locator('#integrityBadge')).toHaveJSProperty('hidden', true);
 });
 
