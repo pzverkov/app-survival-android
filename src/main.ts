@@ -73,6 +73,7 @@ type UIRefs = {
   ctx: CanvasRenderingContext2D;
 
   sideBody: HTMLElement;
+  shiftBar: HTMLProgressElement;
   modePill: HTMLElement;
 
   budget: HTMLElement;
@@ -494,23 +495,9 @@ function latestIncidentLine(eventsText: string): string {
   return eventsText.split('\n')[0] ?? '';
 }
 
-// Tracks whether the player has explicitly opened or closed the Backlog
-// drawer. Once they have, we stop fighting them with auto-open/close.
-let backlogUserToggled = false;
-let backlogAutoToggling = false;
-refs.backlogDetails.addEventListener('toggle', () => {
-  if (!backlogAutoToggling) backlogUserToggled = true;
-});
-function setBacklogOpen(open: boolean) {
-  if (refs.backlogDetails.open === open) return;
-  backlogAutoToggling = true;
-  refs.backlogDetails.open = open;
-  backlogAutoToggling = false;
-}
-
 function openBacklog() {
-  backlogUserToggled = true;
-  setBacklogOpen(true);
+  scrollToTab('overview');
+  refs.backlogDetails.open = true;
   refs.backlogDetails.scrollIntoView({ behavior: IS_E2E ? 'auto' : 'smooth', block: 'start' });
 }
 
@@ -1076,13 +1063,6 @@ function renderTickets() {
     else totals.s0++;
   }
 
-  // Auto-open the drawer when tickets appear (so tests & players see them),
-  // auto-close when the backlog clears — respecting any manual toggle.
-  const incidentHot = document.documentElement.classList.contains('incident-hot');
-  if (!backlogUserToggled) {
-    if (totals.total > 0 || incidentHot) setBacklogOpen(true);
-    else setBacklogOpen(false);
-  }
 
   const nowMs = performance.now();
   const langSig = getLanguage();
@@ -1299,7 +1279,7 @@ function getCanvasBounds() {
   return { width: canvasCssW, height: canvasCssH };
 }
 
-function fitToView(paddingPx = 56) {
+function fitToView(paddingPx = canvasCssW < 520 ? 16 : 56) {
   if (!sim.components.length) {
     view.scale = 1;
     view.tx = 0;
@@ -1348,29 +1328,6 @@ window.addEventListener('resize', () => {
   // Layout changes can affect whether a title is truncated.
   updateTicketTitleToggles();
 });
-
-// Parallax: tie the entire sticky dashboard header block to the scroll
-// position of .sideBody so the header (title + controls + tabs + status
-// strip) subtly drifts up and fades as the user scrolls the card list
-// underneath. CSS reads --side-scroll as a 0..1 ratio.
-{
-  const header = document.querySelector<HTMLElement>('.sideHeader');
-  if (header) {
-    const PARALLAX_RANGE = 80; // px of scroll over which the effect saturates
-    let scheduled = false;
-    const update = () => {
-      scheduled = false;
-      const ratio = Math.min(1, Math.max(0, refs.sideBody.scrollTop / PARALLAX_RANGE));
-      header.style.setProperty('--side-scroll', ratio.toFixed(3));
-    };
-    refs.sideBody.addEventListener('scroll', () => {
-      if (scheduled) return;
-      scheduled = true;
-      requestAnimationFrame(update);
-    }, { passive: true });
-    update();
-  }
-}
 
 syncCanvasSize();
 
@@ -2515,6 +2472,7 @@ function syncUI() {
   setText(refs.time, fmtClock(s.timeSec));
   const shiftTotal = sim.getShiftDurationSec();
   setText(refs.shift, `${fmtClock(s.timeSec)} / ${fmtClock(shiftTotal)}`);
+  refs.shiftBar.value = s.timeSec / shiftTotal;
   setText(refs.rating, `${s.rating.toFixed(1)} ★`);
   if (sim.running && s.rating < prevRating - 0.15) flashAnim(refs.rating, 'anim-flash-red');
   prevRating = s.rating;
@@ -2717,6 +2675,7 @@ function bindUI(): UIRefs {
     canvas,
     ctx,
     sideBody,
+    shiftBar: must<HTMLProgressElement>('shiftBar'),
 
     modePill: must('modePill'),
     budget: must('budget'),

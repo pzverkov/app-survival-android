@@ -19,6 +19,11 @@ Inspired by Server Survival by pshenok at https://pshenok.github.io/server-survi
 Live demo
 https://pzverkov.github.io/app-survival-android/
 
+<p>
+  <img src="docs/screenshots/desktop.png" alt="Desktop: status bar, the app architecture and the most urgent ticket" width="68%">
+  <img src="docs/screenshots/phone.png" alt="Phone: the architecture above the ticket sheet" width="22%">
+</p>
+
 ## Hosting
 
 Production is served from GitHub Pages at the live demo URL above, deployed by

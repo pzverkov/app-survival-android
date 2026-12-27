@@ -6,13 +6,17 @@
 
 - Design tokens: Centralized typography scale (6 levels from 11px labels to 24px hero), severity colors (low/medium/critical with background and border variants), feedback colors (success/warning/error/info/combo), and spacing scale (4px to 32px). Tokens adapt between dark and light themes.
 
-## Dashboard layout
+## Layout
 
-- Hierarchical metrics: Primary metrics (Budget, Rating, Shift, Score) always visible in a 2-column grid with left border accent. System Health panel (Failures, ANR, Latency, Coverage, Debt, Battery) is collapsible, open by default. Android Internals panel (Time, Jank, Heap, GC/OOM) is collapsed by default. Uses native `<details>` elements for accessibility.
+- Status bar: budget, rating, shift progress and score, followed by the run controls and the Overview, Signals and History tabs.
 
-- Sparklines: Inline SVG sparklines on key metric cards (rating, failures, jank, heap) show a rolling 60-second trend history. Sparklines only sample while the simulation is running and reset on game reset.
+- Action column: capacity (with the shop behind "More capacity"), the backlog with the most urgent ticket highlighted, then the selected component. The remaining cards follow below.
 
-- Ticket cards: Left border accent colored by severity (teal/amber/red). Fix button uses filled style (primary action), Defer uses outlined (secondary). Deferred tickets have reduced opacity and dashed border.
+- Canvas: zoom in the top right. "Place component" and the Select, Link and Unlink modes sit in the bottom left.
+
+- Phones (900px and narrower): the architecture sits above the action column. The floating incident card stays hidden because the ticket list is already in view.
+
+- Sparklines: inline SVG trend lines for failures, jank and heap over a rolling 60 seconds.
 
 ## Canvas
 
@@ -52,7 +56,7 @@
 
 ## Responsive design
 
-- Mobile layout: Canvas takes 38% of viewport height (dashboard gets 62%) on screens under 900px.
+- Mobile layout: the canvas fills the space between the status bar and the action column, which takes 46% of the viewport.
 - Touch targets: Canvas HUD buttons enlarged to 44x44px on screens under 520px. At `@media (pointer: coarse)` all `.btn` get `min-height: 44px` and `.tabBtn` gets `min-height: 40px` so tablets in landscape (width > 520) still get touch-sized targets.
 - Safe areas: `viewport-fit=cover` with `env(safe-area-inset-bottom)` padding for iOS home indicator and Android gesture navigation. `interactive-widget=resizes-content` keeps the fixed HUD in place when the Android keyboard rises.
 - Compact typography: Font sizes scale down at 480px breakpoint. Modals constrain width to `calc(100vw - 16px)`.

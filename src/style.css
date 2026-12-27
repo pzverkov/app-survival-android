@@ -299,33 +299,9 @@ button, input, select, textarea {
   color: inherit;
 }
 
-/* Layout */
-.wrap {
-  display: grid;
-  /* Canvas + control surface. Side panel uses clamp so it can breathe on laptops
-     and become a real dashboard on wide monitors without crushing the canvas. */
-  /* Cap the dashboard width on ultrawide monitors so the canvas doesn't get starved. */
-  grid-template-columns: minmax(420px, 1fr) minmax(360px, clamp(380px, 30vw, 600px));
-  /* `100dvh` tracks the live viewport so the layout doesn't jitter as the
-     iOS Safari URL bar collapses/expands. */
-  height: 100dvh;
-}
-
-/* Wide laptops/desktops: give the dashboard a bit more breathing room to reduce vertical scroll. */
-@media (min-width: 1100px) and (min-height: 700px) {
-  .wrap {
-    grid-template-columns: minmax(420px, 1fr) minmax(380px, clamp(420px, 32vw, 640px));
-  }
-}
-
 
 /* Small screens: stack canvas above the dashboard (single scroll surface). */
 @media (max-width: 900px) {
-  .wrap {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(200px, 38vh) minmax(280px, 1fr);
-    height: 100dvh;
-  }
   .side {
     border-left: none;
     border-top: 1px solid var(--md-sys-color-outline-variant);
@@ -346,167 +322,6 @@ button, input, select, textarea {
   display: flex;
   gap: 8px;
   z-index: 2;
-}
-
-.canvasHud--actions {
-  top: auto;
-  right: auto;
-  left: 10px;
-  bottom: 10px;
-  flex-direction: column;
-  gap: 8px;
-  width: clamp(260px, 34%, 520px);
-  background-color: color-mix(in oklab, var(--md-sys-color-surface-container-high) 82%, transparent);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in oklab, white 5%, transparent) 0%,
-    transparent 40%
-  );
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-large);
-  padding: 10px;
-  box-shadow:
-    var(--md-elevation-2),
-    inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
-  container-type: inline-size;
-  container-name: caphud;
-}
-
-/* Only the capacity HUD actually benefits from see-through (it sits over
-   the component graph and the user watches the graph move underneath it).
-   The blur is the single most expensive compositor effect in the app, so
-   gate it to high-DPR, no-reduced-motion environments where it pays off. */
-@media (prefers-reduced-motion: no-preference) and (min-resolution: 2dppx) {
-  .canvasHud--actions {
-    backdrop-filter: saturate(140%) blur(10px);
-    -webkit-backdrop-filter: saturate(140%) blur(10px);
-  }
-}
-
-.canvasHud--actions .btn {
-  padding: 8px 10px;
-}
-
-/* Setup stack: a flex row wrapper that holds the place-component and
-   platform HUDs side by side under the canvas mode hint at (16, 12).
-   Flex-gap + flex-wrap mean neither HUD needs to know the other's size,
-   and narrow canvases get an automatic column layout. */
-.canvasHudStack {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.canvasHudStack--tl {
-  top: 36px;
-  left: 10px;
-  /* Leave clearance for the zoom HUD in the top-right. */
-  right: 10px;
-  max-width: calc(100% - 20px);
-}
-
-/* Children inside a stack opt out of .canvasHud's default absolute layout
-   so flex can place them. */
-.canvasHudStack > .canvasHud {
-  position: static;
-  top: auto;
-  right: auto;
-  bottom: auto;
-  left: auto;
-}
-
-.canvasHud--place,
-.canvasHud--platform {
-  flex-direction: column;
-  gap: 4px;
-  /* The HUD sits over the canvas. Let taps on the card's empty/text
-     regions pass through to the canvas (so a component placed behind the
-     HUD can still be selected / dragged); re-enable pointer events on
-     just the form controls. */
-  pointer-events: none;
-  /* Previously this card used a backdrop-filter blur; the cost of stacking
-     three blurs over the live canvas wasn't worth the visual delta. Lean on
-     a slightly more opaque surface-container-high mix so the card still
-     reads as elevated without forcing an extra composited layer. */
-  background-color: color-mix(in oklab, var(--md-sys-color-surface-container-high) 90%, transparent);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in oklab, white 5%, transparent) 0%,
-    transparent 40%
-  );
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-large);
-  padding: 10px;
-  box-shadow:
-    var(--md-elevation-2),
-    inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
-}
-
-.canvasHud--place {
-  /* Slightly wider to fit the component-type select + Add button comfortably. */
-  width: clamp(260px, 28%, 360px);
-}
-
-.canvasHud--platform {
-  width: clamp(220px, 24%, 320px);
-}
-
-/* Re-enable taps on the things the user actually interacts with. */
-.canvasHud--place select,
-.canvasHud--place button,
-.canvasHud--place label {
-  pointer-events: auto;
-}
-
-.canvasHud--platform #advisoryText:empty {
-  display: none;
-}
-
-.canvasHud--backlog {
-  top: auto;
-  left: auto;
-  right: 10px;
-  bottom: 10px;
-  flex-direction: column;
-  gap: 8px;
-  width: clamp(300px, 34%, 420px);
-  max-height: calc(100% - 20px);
-  /* Same trade as the place/platform HUDs: bump opacity instead of relying
-     on a live blur so the ticket list's 1Hz DOM rewrites don't force an
-     expensive recomposite of the whole canvas underneath. */
-  background-color: color-mix(in oklab, var(--md-sys-color-surface-container-high) 90%, transparent);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in oklab, white 5%, transparent) 0%,
-    transparent 40%
-  );
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-large);
-  padding: 10px;
-  box-shadow:
-    var(--md-elevation-2),
-    inset 0 1px 0 color-mix(in oklab, white 10%, transparent);
-  display: flex;
-  overflow: hidden;
-}
-
-.canvasHud--backlog #backlogDetails {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-.canvasHud--backlog .ticketList {
-  overflow-y: auto;
-  max-height: min(48vh, 420px);
-  padding: 10px 4px 2px 0;
-  grid-template-columns: 1fr;
 }
 
 .backlogSummary {
@@ -691,51 +506,6 @@ canvas {
   position: relative;
 }
 
-.sideBody::before {
-  content: "";
-  position: sticky;
-  top: 0;
-  display: block;
-  height: 14px;
-  margin-bottom: -14px;
-  background: linear-gradient(
-    to bottom,
-    var(--md-sys-color-surface) 0%,
-    color-mix(in oklab, var(--md-sys-color-surface) 0%, transparent) 100%
-  );
-  pointer-events: none;
-  z-index: 6;
-}
-
-.sideHeader {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  background: var(--md-sys-color-surface-container-high);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-large);
-  box-shadow: var(--md-elevation-1);
-  /* --side-scroll (0..1) is written by the scroll listener in main.ts.
-     Shaves a few px of bottom padding on top of the h1 collapse below. */
-  --side-scroll: 0;
-  padding-bottom: calc(10px - var(--side-scroll) * 4px);
-  transition: padding-bottom 160ms ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sideHeader {
-    padding-bottom: 10px;
-    transition: none;
-  }
-  .sideHeader h1 {
-    margin-bottom: 12px;
-    opacity: 1;
-    padding-top: 10px;
-    transform: none;
-    transition: none;
-  }
-}
-
 .tabBar {
   display: flex;
   gap: 6px;
@@ -783,94 +553,6 @@ canvas {
 @media (max-width: 900px) {
   .tabBar { padding-bottom: 10px; }
   .canvasHud { top: 8px; right: 8px; }
-  .canvasHud--actions,
-  .canvasHud--backlog {
-    width: calc(50% - 14px);
-    max-width: none;
-    /* Prevent the two HUD islands from stacking past each other on narrow
-       portrait canvases (e.g. phones in ≤38vh mode). The inner list owns
-       the overflow so the capacity bar + backlog card both stay visible. */
-    max-height: 45%;
-    overflow: hidden;
-  }
-  .canvasHud--actions > * { overflow: auto; }
-  .canvasHud--backlog .ticketList { max-height: 24vh; overflow: auto; }
-
-  /* On narrow portrait canvases both HUDs compact to single-line chips —
-     the full layout would stretch into the bottom backlog territory at
-     mobile canvas heights (~38vh). Place keeps select + Add; Platform
-     drops to just the API numbers line. */
-  .canvasHudStack--tl {
-    top: 34px;
-    left: 8px;
-    right: 8px;
-    max-width: calc(100% - 16px);
-    gap: 6px;
-  }
-  .canvasHud--place,
-  .canvasHud--platform {
-    width: 100%;
-    padding: 6px 8px;
-  }
-  .canvasHud--place > .k,
-  .canvasHud--platform > .small.muted,
-  .canvasHud--platform > #advisoryText {
-    display: none;
-  }
-  .canvasHud--place > .row {
-    margin-top: 0 !important;
-  }
-}
-
-.sideHeader > * {
-  padding: 0 12px;
-}
-
-.sideHeader h1 {
-  /* Compositor-only collapse: transform + opacity on every scroll frame —
-     no layout passes on .sideHeader. Keep a static padding-top so the box
-     model doesn't shift as the scroll ratio climbs. The translate/scale
-     anchors to top-left so the title pulls up into the chrome instead of
-     sliding sideways as it shrinks. */
-  transform-origin: top left;
-  padding-top: 10px;
-  margin-bottom: 12px;
-  transform:
-    translateY(calc(var(--side-scroll) * -8px))
-    scale(calc(1 - var(--side-scroll) * 0.08));
-  opacity: calc(1 - var(--side-scroll));
-  /* Once the title is ~fully collapsed, stop swallowing clicks destined
-     for the chips/controls below. */
-  pointer-events: auto;
-  transition:
-    transform 180ms ease-out,
-    opacity 180ms ease-out;
-  will-change: transform, opacity;
-}
-
-.sideHeader[style*="--side-scroll: 1"] h1,
-.sideHeader[style*="--side-scroll:1"] h1 {
-  pointer-events: none;
-}
-
-.sideHeader .row:last-child {
-  padding-bottom: 10px;
-}
-
-.side::before {
-  content: "";
-  /* Absolute positioning keeps this decorative shadow layer out of the
-     flex flow — otherwise the parent's 12px gap would push the sticky
-     header down by 12px even though this element is 0px tall. */
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: block;
-  height: 0;
-  box-shadow:
-    0 -1px 0 var(--md-sys-color-outline-variant),
-    0 14px 70px rgba(138,180,248,0.10);
 }
 
 /* Typography */
@@ -1359,21 +1041,6 @@ ol { margin: 8px 0 0; }
 
 .side::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
 
-/* Responsive: on narrow screens, side becomes a bottom sheet */
-@media (max-width: 980px) {
-  .wrap {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr min(62vh, 540px);
-  }
-
-  .side {
-    border-left: none;
-    border-top: 1px solid var(--md-sys-color-outline-variant);
-    box-shadow: var(--md-elevation-3);
-    border-radius: 20px 20px 0 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -1411,10 +1078,6 @@ select:focus-visible {
   gap: 10px;
 }
 
-@media (min-width: 720px) {
-  /* When the side panel is wide enough, show tickets in 2 columns. */
-  .ticketList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 .ticket {
   display: flex;
@@ -2001,42 +1664,7 @@ html.incident-hot #backlogCard {
   border-color: color-mix(in oklab, var(--md-sys-color-error) 55%, var(--md-sys-color-outline-variant));
 }
 
-/* Narrow screens: dock to the bottom so the card never covers the architecture. */
-@media (max-width: 980px) {
-  .incidentOverlay {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    width: auto;
-    transform: none;
-  }
-}
 
-/* Narrow-width fallback: collapse toolbar buttons to icon-only chips.
-   Tooltips on the button (title=) stay available on hover/focus.
-   The .btn-label span is hidden visually but preserved for screen readers. */
-@media (max-width: 520px) {
-  .sideHeader .row .btn .btn-label,
-  .capBtns .btn .btn-label {
-    position: absolute !important;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
-  .sideHeader .row .btn,
-  .capBtns .btn {
-    padding: 10px;
-    min-width: 40px;
-    justify-content: center;
-  }
-}
 
 /* --- Modern CSS polish (luxury pass) ----------------------------------- */
 
@@ -2134,4 +1762,119 @@ html.e2e *, html.e2e *::before, html.e2e *::after {
 .scenarioRow,
 .achItem {
   contain: content;
+}
+
+/* Layout: status bar, architecture, one action column. */
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(420px, 1fr) clamp(360px, 30vw, 440px);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+.topbar h1 { margin: 0; font-size: 18px; }
+.topbar .statusStrip { flex: 1; padding: 0; justify-content: center; }
+.topbar .statusChip-v { font-size: 18px; }
+.topbar .topActions, .topbar .tabBar { margin: 0; padding: 0; border: 0; flex-wrap: nowrap; }
+.shiftBar { width: 96px; height: 6px; accent-color: var(--md-sys-color-primary); }
+
+.side { min-height: 0; }
+.capCard .capRow { margin-top: 0; }
+.capCard { container: caphud / inline-size; flex: none; }
+.capMore { flex: 1 0 100%; }
+.capMore summary { list-style: none; }
+.capMore[open] > .capBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.capRow .capMore .capBtns--gated:not(:has(.btn:not([hidden]))) { display: none; }
+#backlogDetails { flex: none; }
+
+/* The most urgent ticket comes first in the list and carries the most weight. */
+#ticketList > .ticket:first-child:not(.is-deferred) {
+  padding: 16px;
+  border: 2px solid var(--severity-critical);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: color-mix(in oklab, var(--severity-critical) 14%, var(--md-sys-color-surface-container));
+}
+#ticketList > .ticket:first-child:not(.is-deferred) .ticketTitle { font-size: 17px; }
+#ticketList > .ticket:first-child:not(.is-deferred) .ticketBtns { flex: 1 0 100%; }
+#ticketList > .ticket:first-child:not(.is-deferred) .ticketBtns [data-fix] { flex: 1; min-height: 48px; }
+.ticketMeta { color: var(--app-ink-muted); }
+
+.buildBar {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.buildAdd summary { list-style: none; }
+.buildAddPanel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: min(320px, calc(100vw - 24px));
+}
+
+/* Phones: architecture on top, actions in a sheet below. */
+@media (max-width: 900px) {
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(220px, 1fr) minmax(0, 46dvh);
+  }
+  .topbar { padding: 8px 10px; gap: 6px 8px; }
+  .topbar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .topbar .statusStrip { flex: 1 0 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .topbar .statusChip-spark, .shiftBar { display: none; }
+  .topbar .statusChip-v { font-size: 15px; }
+  .topbar .btn .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .topbar .btn { min-width: 44px; }
+  .topbar .tabBar { margin-left: auto; }
+  .topbar .tabBtn { min-width: 0; }
+  .canvasHud { top: 8px; right: 8px; }
+  .buildBar { left: 8px; bottom: 8px; }
+  .buildBar .segmented .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .side {
+    border-left: none;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  /* The ticket list is already in view, so a floating alert would only hide it. */
+  .incidentOverlay { display: none; }
+}
+
+#modePill[hidden] { display: none; }
+.sideBody .card { box-shadow: none; }
+.topbar .statusStrip { flex-wrap: nowrap; }
+.topbar .statusChip-spark { display: none; }
+.topbar .statusChip-v { font-size: 16px; white-space: nowrap; }
+@media (min-width: 901px) and (max-width: 1599px) {
+  .topbar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.topbar .statusChip { flex: 0 0 auto; }
+.buildBar .segmented { flex-wrap: nowrap; }
+.buildAdd summary { white-space: nowrap; }
+@media (max-width: 900px) {
+  .topbar .statusStrip { display: grid; grid-template-columns: repeat(4, auto); }
+  .topbar .statusChip { flex-direction: column; align-items: flex-start; gap: 0; padding: 4px 8px; min-width: 0; }
+  .topbar .statusChip-v { font-size: 13px; white-space: nowrap; }
+  #comboIndicator { display: none; }
+}
+
+.capMore { flex: 0 0 auto; }
+.capMore[open] { flex-basis: 100%; }
+@media (max-width: 520px) {
+  #ticketList > .ticket { flex-wrap: nowrap; }
+  #ticketList > .ticket:first-child:not(.is-deferred) .ticketBtns { flex: 0 0 auto; align-self: stretch; }
 }
