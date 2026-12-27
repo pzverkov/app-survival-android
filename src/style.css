@@ -1914,3 +1914,16 @@ html.e2e *, html.e2e *::before, html.e2e *::after {
   .topbar .topActions .btn { min-width: 40px; }
   .topbar .tabBtn { padding: 6px 3px; }
 }
+
+.coach:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font-size: 14px;
+}
+.coach span { flex: 1; }
+.endRunAdvice { margin-top: var(--space-3); white-space: pre-line; }

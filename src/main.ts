@@ -1,4 +1,5 @@
 import './style.css';
+import { coachTip, runAdvice, type CoachState } from './coach';
 import { GameSim } from './sim';
 import { MODE, EVAL_PRESET } from './types';
 import type { Mode, ComponentType, Ticket, EvalPreset, RefactorAction } from './types';
@@ -73,6 +74,11 @@ type UIRefs = {
   ctx: CanvasRenderingContext2D;
 
   sideBody: HTMLElement;
+  coach: HTMLElement;
+  coachText: HTMLElement;
+  btnCoachHide: HTMLButtonElement;
+  endRunAdvice: HTMLElement;
+  endRunAdviceText: HTMLElement;
   shiftBar: HTMLProgressElement;
   modePill: HTMLElement;
 
@@ -1517,6 +1523,29 @@ afterFirstPaint().then(() => loadScenariosModule()).then((mod) => {
 
 // --- Welcome modal (first visit only) -------------------------------------
 const WELCOME_KEY = 'asr:welcomed:v1';
+// Tips show until the first run ends or the player hides them.
+const COACHED_KEY = 'asr:coached:v1';
+let coached = false;
+try { coached = Boolean(localStorage.getItem(COACHED_KEY)); } catch { /* ignore */ }
+function stopCoaching() {
+  coached = true;
+  refs.coach.hidden = true;
+  try { localStorage.setItem(COACHED_KEY, '1'); } catch { /* ignore */ }
+}
+function coachState(): CoachState {
+  return {
+    timeSec: sim.timeSec,
+    ended: sim.lastRun !== null,
+    capacity: sim.getCapacity().cur,
+    parts: sim.components,
+    tickets: sim.getTickets(),
+  };
+}
+function renderCoach() {
+  const tip = coached ? null : coachTip(coachState());
+  refs.coach.hidden = !tip;
+  if (tip) setText(refs.coachText, t(tip.key, tip.params));
+}
 if (!IS_E2E) {
   try {
     if (!localStorage.getItem(WELCOME_KEY)) openModal(refs.welcomeModal);
@@ -1578,6 +1607,11 @@ function showEndRunModal() {
     refs.endRunBonuses.textContent = '';
   }
 
+  const advice = runAdvice(run.endReason, coachState());
+  refs.endRunAdvice.hidden = !advice.length;
+  refs.endRunAdviceText.textContent = advice.map(h => t(h.key, h.params)).join('\n');
+  stopCoaching();
+
   // Postmortem grade letter + callouts (v0.3.0)
   const grade = sim.getLastGrade();
   if (grade) {
@@ -1609,6 +1643,7 @@ function closeEndRun() {
 }
 
 refs.endRunDismiss.onclick = closeEndRun;
+refs.btnCoachHide.onclick = stopCoaching;
 // Deliberately no backdrop-to-close for the end-run modal: the postmortem
 // is the only moment to read the run result, and a stray outside-tap was
 // silently dismissing it. Users close via the explicit Close button or by
@@ -2415,6 +2450,7 @@ function renderScoreboard() {
 
 function syncUI() {
   const s = sim.getUIState();
+  renderCoach();
 
   // --- Achievements -------------------------------------------------------
   const currentPreset = refs.presetSelect.value as EvalPreset;
@@ -2676,6 +2712,11 @@ function bindUI(): UIRefs {
     canvas,
     ctx,
     sideBody,
+    coach: must('coach'),
+    coachText: must('coachText'),
+    btnCoachHide: must<HTMLButtonElement>('btnCoachHide'),
+    endRunAdvice: must('endRunAdvice'),
+    endRunAdviceText: must('endRunAdviceText'),
     shiftBar: must<HTMLProgressElement>('shiftBar'),
 
     modePill: must('modePill'),
