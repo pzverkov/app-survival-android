@@ -1927,3 +1927,5 @@ html.e2e *, html.e2e *::before, html.e2e *::after {
 }
 .coach span { flex: 1; }
 .endRunAdvice { margin-top: var(--space-3); white-space: pre-line; }
+
+.btn[hidden] { display: none; }

@@ -114,7 +114,7 @@ test('the end screen starts the daily shift in one press, once', async ({ page }
   await page.evaluate(() => { (window as any).__SIM__.budget = -1000; });
   await page.click('#btnStart');
   await page.click('#endRunDaily');
-  await expect(page.locator('#btnStart')).toBeDisabled();
+  await expect(page.locator('#btnPause')).toBeEnabled();
   await page.evaluate(() => { (window as any).__SIM__.budget = -1000; });
   await expect(page.locator('#endRunModal')).toBeVisible();
   await expect(page.locator('#endRunDaily')).toBeHidden();
