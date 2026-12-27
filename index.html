@@ -147,6 +147,11 @@
 
         <section id="tabOverview" class="tabPanel" role="tabpanel" aria-labelledby="tabBtnOverview">
 
+        <div id="coach" class="coach" hidden>
+          <span id="coachText" role="status"></span>
+          <button id="btnCoachHide" class="btn text" data-i18n="coach.hide">Hide tips</button>
+        </div>
+
         <section class="card capCard" aria-label="Capacity and shop">
           <div class="capRow">
             <div class="capBar" role="progressbar" aria-labelledby="capBarLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
@@ -488,6 +493,10 @@
             <div id="endRunGrade" class="endRun-hero mono">-</div>
             <div id="endRunGradeCallouts" class="small" style="margin-top:6px;"></div>
           </div>
+        </div>
+        <div id="endRunAdvice" class="endRunAdvice small" hidden>
+          <div class="k" data-i18n="advice.title">What went wrong</div>
+          <div id="endRunAdviceText"></div>
         </div>
         <div id="endRunBreakdown" class="small mono" style="margin-top:var(--space-3);"></div>
         <div class="metricsGrid" style="margin-top:var(--space-4); grid-template-columns: repeat(4, 1fr);">

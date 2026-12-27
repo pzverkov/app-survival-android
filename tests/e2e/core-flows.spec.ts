@@ -87,3 +87,13 @@ test('end-run modal does not dismiss on backdrop click', async ({ page }) => {
   await page.click('#endRunDismiss');
   await expect(page.locator('#endRunModal')).toBeHidden();
 });
+
+test('a new player gets a tip, can hide it and sees why a shift failed', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#coach')).toContainText('Press Start');
+  await page.click('#btnCoachHide');
+  await expect(page.locator('#coach')).toBeHidden();
+  await page.evaluate(() => { (window as any).__SIM__.budget = -1000; });
+  await page.click('#btnStart');
+  await expect(page.locator('#endRunAdvice')).toContainText('budget ran out');
+});
