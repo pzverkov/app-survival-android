@@ -2,7 +2,6 @@ import type { Dict } from "../i18n";
 
 const dict: Dict = {
     'app.title': 'App Survival: Ніч релізу Android',
-    'app.badge': 'M3 • TS + Vite',
     'nav.overview': 'Огляд',
     'nav.backlog': 'Backlog',
     'nav.signals': 'Сигнали',
