@@ -138,6 +138,7 @@ export class GameSim {
   private rng = new Rng(0xC0FFEE);
   score = 0;
   bonusScore = 0; // score from rewards and refactors, not from elapsed ticks
+  private lastRefactorBonusSec = 0;
   upgradesUsed = 0;
   architectureDebt = 0; // 0..100
   lastRun: RunResult | null = null;
@@ -376,6 +377,7 @@ export class GameSim {
     this.engHires = 0;
     this.engRefillsUsed = 0;
     this.bonusScore = 0;
+    this.lastRefactorBonusSec = 0;
     this.upgradesUsed = 0;
     this.engAdrenalineUntil = 0;
     this.engRegenBoostUntil = 0;
@@ -1071,8 +1073,13 @@ export class GameSim {
       }
     ];
 
+    // One score bonus per 30s of game time, so re-creating debt cannot farm score.
+    const bonusReady = this.timeSec - this.lastRefactorBonusSec >= 30;
+
     // Keep only affordable options.
-    return opts.filter(o => o.cost <= (this.budget + 1e-9));
+    return opts
+      .filter(o => o.cost <= (this.budget + 1e-9))
+      .map(o => (bonusReady ? o : { ...o, scoreBonus: 0 }));
   }
 
   applyRefactor(ticketId: number, action: RefactorAction, targetKey?: string): { ok: boolean; reason?: string } {
@@ -1091,6 +1098,7 @@ export class GameSim {
     this.architectureDebt = clamp(this.architectureDebt + opt.debtDelta, 0, 100);
     this.score += opt.scoreBonus;
     this.bonusScore += opt.scoreBonus;
+    if (opt.scoreBonus > 0) this.lastRefactorBonusSec = this.timeSec;
 
     // Refactors improve quality process a bit (slows coverage decay etc.)
     this.qualityProcess = clamp(this.qualityProcess + 0.10, 0, 1);

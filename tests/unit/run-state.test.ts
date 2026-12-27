@@ -16,6 +16,10 @@ describe('reset', () => {
     used.reset(BOUNDS, { seed: 1 });
     used.link(used.components[5]!.id, used.components[0]!.id);
     play(used, 1200);
+    used.budget = 3000;
+    used.link(used.components[5]!.id, used.components[0]!.id);
+    used.applyRefactor(used.tickets.find((t) => t.kind === 'ARCHITECTURE_DEBT')!.id, 'ADD_BOUNDARY');
+    expect(used.bonusScore).toBeGreaterThan(0);
     used.reset(BOUNDS, { seed: 7 });
     const fresh = new GameSim();
     fresh.reset(BOUNDS, { seed: 7 });
@@ -61,6 +65,28 @@ describe('score integrity', () => {
 
   it('caps what rewards can explain', () => {
     expect(isScoreSane(1e9, 5, 1, 1e9)).toBe(false);
+  });
+});
+
+describe('refactor bonus', () => {
+  it('pays at most once per 30s of game time', () => {
+    const sim = new GameSim();
+    sim.reset(BOUNDS, { seed: 1 });
+    const id = (type: string) => sim.components.find((c) => c.type === type)!.id;
+    const refactor = () => {
+      const before = sim.bonusScore;
+      sim.link(id('DB'), id('UI'));
+      const ticket = sim.tickets.find((t) => t.kind === 'ARCHITECTURE_DEBT')!;
+      expect(sim.applyRefactor(ticket.id, 'ADD_BOUNDARY').ok).toBe(true);
+      return sim.bonusScore - before;
+    };
+
+    expect(refactor()).toBe(0);
+    play(sim, 30);
+    expect(refactor()).toBeGreaterThan(0);
+    expect(refactor()).toBe(0);
+    play(sim, 30);
+    expect(refactor()).toBeGreaterThan(0);
   });
 });
 

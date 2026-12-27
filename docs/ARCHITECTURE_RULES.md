@@ -12,6 +12,8 @@ Architecture debt tickets come with refactor actions (quests) that cost budget a
 - **SPLIT_REPO**: reduce blast radius by splitting “god repos.”
 - **FEATURE_MODULE**: isolate transitive dependencies behind a module boundary
 
+A refactor pays its score bonus only after 30 seconds of game time since the run began or since the last paid one.
+
 Targeted refactors
 - For architecture debt tickets, you can select a specific illegal edge (upward dependency/layer skip) from a dropdown.
 - If you don’t select an edge, the game auto-targets the “worst” violation.
