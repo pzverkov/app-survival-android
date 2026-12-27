@@ -3,7 +3,7 @@
 ## How to play
 Start a run
 1) Pick a preset (Junior Mid / Senior / Staff / Principal), then press **Start**.
-   An unattended shift collapses in two to three minutes. Harder presets raise traffic, incident damage or incident rate.
+   An unattended shift collapses after about two minutes. Harder presets bring more traffic and more incidents. A request with nowhere to go fails.
 2) Place components, link dependencies, upgrade, and fix tickets to keep the app alive.
 
 Scoring
@@ -37,7 +37,7 @@ Deterministic seeds (reproducible runs)
 - The current seed is shown next to the controls.
 
 Local scoreboard
-- The game stores top runs in your browser (**localStorage**) under `asr:scoreboard:v1`.
+- The game stores top runs in your browser (**localStorage**) under `asr:scoreboard:v2`.
 - The **Scoreboard (local)** card shows your best runs (final score, preset, debt, rating, duration, seed).
 - Use **Clear** to wipe it.
 
