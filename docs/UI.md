@@ -14,7 +14,7 @@
 
 - Canvas: zoom in the top right. "Place component" and the Select, Link and Unlink modes sit in the bottom left.
 
-- Phones (900px and narrower): the architecture sits above the action column. The floating incident card stays hidden because the ticket list is already in view.
+- Phones (900px and narrower): the architecture sits above the action column. The incident card shrinks to a strip at the bottom with Quick triage. A phone held sideways keeps the action column beside the architecture.
 
 - Sparklines: inline SVG trend lines for failures, jank and heap over a rolling 60 seconds.
 
