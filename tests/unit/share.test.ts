@@ -10,6 +10,10 @@ describe('the shareable result', () => {
     );
   });
 
+  it('names a scenario, since its seed alone does not replay the timeline', () => {
+    expect(shareText(run, 'B', null, 'https://x.test/', 'Release Train')).toContain('App Survival, scenario Release Train\n');
+  });
+
   it('gives the seed for any other run and says when the shift failed', () => {
     expect(shareText({ ...run, endReason: 'RATING_COLLAPSED', durationSec: 104 }, 'D', null, 'https://x.test/')).toBe(
       'App Survival, SENIOR seed 42\nLasted 1:44 | grade D | 4.6 stars | 5230 pts\nhttps://x.test/',

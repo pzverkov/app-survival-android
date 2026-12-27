@@ -30,7 +30,7 @@ The simulation runs at one tick per second (`TICK_MS = 1000`). On each tick:
 
 1. `tickPlatformPulse()` and `tickZeroDayPulse()` apply slow-moving world pressure.
 2. `tickCoverageGate()` checks test coverage drift.
-3. `maybeIncident()` rolls for random incidents (at most one every 26 seconds).
+3. `maybeIncident()` rolls for random incidents (at least 29 seconds apart, on the same schedule for everyone on a seed).
 4. Per-component stats are recomputed and requests are spawned and routed.
 5. Metrics (failure rate, ANR risk, latency, jank, heap, GC) are updated.
 6. Score, rating, and budget are adjusted.
@@ -95,7 +95,7 @@ The tick loop is driven by `window.setInterval` in `startTickLoop()`. After each
      | 'MY_NEW_INCIDENT';
    ```
 
-2. **Add a weighted entry to the `table` array inside `maybeIncident()`.**
+2. **Add a weighted entry to the `table` array inside `rollIncident()`.**
    Weights should sum to approximately 1.0 across all entries. Adjust existing weights down to make room.
 
    ```ts

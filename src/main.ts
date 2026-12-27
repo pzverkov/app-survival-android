@@ -1610,7 +1610,8 @@ function showEndRunModal() {
   }
 
   lastShare = shareText(run, sim.getLastGrade()?.letter ?? '-',
-    activeChallenge?.seed === run.seed ? activeChallenge.id : null, location.origin + location.pathname);
+    activeChallenge?.seed === run.seed ? activeChallenge.id : null, location.origin + location.pathname,
+    activeScenario?.seed === run.seed ? activeScenario.title : undefined);
   const advice = runAdvice(run.endReason, coachState());
   refs.endRunAdvice.hidden = !advice.length;
   refs.endRunAdviceText.textContent = advice.map(h => t(h.key, h.params)).join('\n');

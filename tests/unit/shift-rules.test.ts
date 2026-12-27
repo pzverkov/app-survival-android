@@ -72,6 +72,25 @@ it('throws the same incidents at different builds on the same seed', () => {
   expect(changed).toEqual(stock);
 });
 
+it('raises the same zero-day advisories at different builds on the same seed', () => {
+  const advisories = (seed: number, change: (s: any) => void) => {
+    const sim: any = new GameSim();
+    sim.setPreset('SENIOR');
+    sim.reset({ width: 800, height: 600 }, { seed });
+    change(sim);
+    sim.setRunning(true);
+    for (let i = 0; i < 430; i++) { sim.rating = 5; sim.budget = 3000; sim.tick(); }
+    return sim.advisories.map((a: any) => a.dep + ' ' + a.severity);
+  };
+  let seen = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const stock = advisories(seed, () => {});
+    seen += stock.length;
+    expect(advisories(seed, (s) => { s.links.splice(0, s.links.length); })).toEqual(stock);
+  }
+  expect(seen).toBeGreaterThan(0);
+});
+
 it('fails a request that has nowhere to go', () => {
   const sim = fresh();
   sim.unlink(find(sim, 'UI').id, find(sim, 'VM').id);
