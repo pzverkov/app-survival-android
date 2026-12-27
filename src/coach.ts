@@ -6,8 +6,15 @@ export type CoachState = {
   ended: boolean;
   capacity: number;
   parts: { type: string; health: number; down: boolean }[];
-  tickets: { severity: number; effort: number; deferred: boolean }[];
+  tickets: (Urgency & { effort: number })[];
 };
+
+type Urgency = { severity: number; impact: number; ageSec: number; deferred: boolean };
+
+/** Backlog order: deferred last, then severity, impact and age. */
+export function byUrgency(a: Urgency, b: Urgency): number {
+  return Number(a.deferred) - Number(b.deferred) || b.severity - a.severity || b.impact - a.impact || b.ageSec - a.ageSec;
+}
 
 export type Hint = { key: string; params?: Record<string, string | number> };
 
@@ -18,8 +25,8 @@ export function coachTip(s: CoachState): Hint | null {
   if (s.timeSec === 0) return { key: 'coach.start' };
   const down = s.parts.find((p) => p.down);
   if (down) return { key: 'coach.down', params: { part: down.type } };
-  const urgent = s.tickets.filter((t) => !t.deferred && t.severity >= 2).sort((a, b) => b.severity - a.severity)[0];
-  if (urgent) return { key: s.capacity >= urgent.effort ? 'coach.ticket' : 'coach.capacity' };
+  const top = [...s.tickets].sort(byUrgency)[0];
+  if (top && !top.deferred && top.severity >= 2) return { key: s.capacity >= top.effort ? 'coach.ticket' : 'coach.capacity' };
   const worn = s.parts.find((p) => p.health < WORN_BELOW);
   if (worn) return { key: 'coach.wearing', params: { part: worn.type } };
   return { key: 'coach.steady' };
